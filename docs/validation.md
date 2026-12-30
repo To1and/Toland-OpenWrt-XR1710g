@@ -20,6 +20,14 @@
 | kmod-mt7996e | 6.18.71.2026.12.17~8ff5a5a1-r1 |
 | rtl826x-firmware | 2026.01.24~0cd4abe2-r4 |
 
+## GitHub Actions 独立验证
+
+[首次云端工作流](https://github.com/To1and/Toland-OpenWrt-XR1710g/actions/runs/52655309758)于北京时间 2026-12-30 10:37 完成，结果为 success。构建代码提交为 `9e506464165de6fb5d5e71c2bbbecba9b4cbf6f6`。本地测试和说明在之后补充，未变更固件构建输入。
+
+- [首轮云端附件](https://github.com/To1and/Toland-OpenWrt-XR1710g/actions/runs/52655309758/artifacts/18205675979)按工作流策略保存 14 天。之后可用相同项目版本和 locked、tuned 重新构建。
+- 云端 ITB 为 47,284,491 字节，SHA-256 为 `be983f5a6eec55429481e20445d80577eb91f1452c083ab4dd7941201e832d79`。下载后独立核对了全部 SHA256SUMS。对下载的云端镜像重跑了下方 ARM64 与损坏检测，两组均通过。
+- 两次构建的内核与设备树字节一致，179 个软件包及其版本、软件源记录、升级元数据也一致。根文件系统的普通文件内容和符号链接目标共比较 1,226 项，10 项不同，涉及 APK 公钥和数据库、iperf3、libelf、yq、Mihomo、Tailscale 等。两次运行的 Mihomo 内嵌构建时间也不同。整份镜像无法逐字节复现，应使用各自附带的校验值。
+
 ## 构建范围
 
 在 x86-64 Linux 上复用 OpenWrt 官方 airoha/an7581 SDK 的主机工具和 GCC 15.3.0 musl 交叉工具链。SDK 压缩包 SHA-256 为 `18ba3ddc4ff874a2e15542c9d7f58dfe439bb561ce042fc775af207751794160`。本地构建在不支持直接修改属主的环境中使用 fakeroot 的 FAKEROOTDONTTRYCHOWN=1，复核 SquashFS 内 /etc/shadow 与 /etc/config/nikki 均为 root:root、0600。基于上方固定源码和项目锁定的软件源，依次编译内核、驱动、用户空间和应用，生成根文件系统与最终 FIT 镜像。GitHub 工作流则从源码构建工具链。项目只导出 sysupgrade，不提供厂商系统初刷包。
