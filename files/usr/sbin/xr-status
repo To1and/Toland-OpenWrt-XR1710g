@@ -1,0 +1,19 @@
+#!/bin/sh
+# Local read-only diagnostics. No subscriptions, account data or keys.
+set -u
+cat /etc/xr-build
+printf 'Kernel %s\n' "$(uname -r)"
+for port in wan lan2 lan3 lan4; do
+    d="/sys/class/net/$port"
+    [ -e "$d" ] || continue
+    printf '%s  carrier=%s  speed=%s Mbps  rx_errors=%s  tx_errors=%s\n' "$port" \
+      "$(cat "$d/carrier" 2>/dev/null || echo '?')" "$(cat "$d/speed" 2>/dev/null || echo '?')" \
+      "$(cat "$d/statistics/rx_errors")" "$(cat "$d/statistics/tx_errors")"
+done
+for key in nikki.config.enabled nikki.proxy.router_proxy nikki.proxy.tcp_mode nikki.proxy.udp_mode tailscale.settings.dns_mode 'firewall.@defaults[0].flow_offloading' 'firewall.@defaults[0].flow_offloading_hw'; do
+    printf '%s=%s\n' "$key" "$(uci -q get "$key" || echo default)"
+done
+for prog in mihomo tailscaled dnsmasq; do
+    if pidof "$prog" >/dev/null; then state=running; else state=stopped; fi
+    printf '%s %s\n' "$prog" "$state"
+done

@@ -1,0 +1,4 @@
+2d734e413c32f2b066b4eff5bdd4a3d7ccced6ad1d34ad0067a080c39049032e  980-01-xr-usxgmii-experiment.patch
+7655df7b160051589f130ffcac52dc39ef8b31fae4d921c5bac198aefd561939  981-01-rtl826x-opt-in.patch
+eefcae2c3cce442fba5ef05ee2ffa408cabd18dac6a66650d88aaa4c30b9dce2  981-02-rtl826x-carrier-retry.patch
+2da257d0a898eed6dd65b45f7f368c1d761fb4d92b20b6508c001252b84bc470  xr1710g-dts.diff

@@ -1,0 +1,27 @@
+#!/bin/sh
+# Provision only a new Nikki install. Preserve existing subscriptions and keys.
+if [ "$(uci -q get nikki.config.init)" = 1 ]; then
+    if [ -z "$(uci -q get nikki.mixin.api_secret)" ]; then
+        api="$(cat /proc/sys/kernel/random/uuid)" || exit 1
+        password="$(cat /proc/sys/kernel/random/uuid)" || exit 1
+        [ -n "$api" ] && [ -n "$password" ] && [ "$api" != "$password" ] || exit 1
+        uci -q batch <<END || exit 1
+set nikki.config.enabled='0'
+set nikki.proxy.enabled='1'
+set nikki.proxy.router_proxy='0'
+set nikki.proxy.lan_proxy='1'
+set nikki.proxy.tcp_mode='tproxy'
+set nikki.proxy.udp_mode='tproxy'
+set nikki.mixin.tun_enabled='0'
+set nikki.mixin.api_listen='127.0.0.1:9090'
+set nikki.mixin.api_secret='$api'
+set nikki.@authentication[0].password='$password'
+delete nikki.config.init
+commit nikki
+END
+    fi
+fi
+if [ -z "$(uci -q get tailscale.settings.dns_mode)" ]; then
+    uci set tailscale.settings.dns_mode='disabled' && uci commit tailscale || exit 1
+fi
+exit 0

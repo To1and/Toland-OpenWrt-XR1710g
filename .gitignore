@@ -1,0 +1,13 @@
+/work/
+/out/
+/dist/
+/cache/
+/openwrt/
+*.log
+*.itb
+*.key
+*.pem
+.env*
+__pycache__/
+*.pyc
+.DS_Store
