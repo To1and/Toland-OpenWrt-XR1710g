@@ -1,0 +1,46 @@
+# XR1710G 家用网络验收清单
+
+## 1. 先确定机型和布局
+
+本项目导出的是 OpenWrt UBI 系统升级镜像。若当前机器仍运行运营商固件、只知道能进入 Web U-Boot、使用其他分区布局，或没有校准数据备份和可验证的救援路径，先不要刷。官方将 chainloader、recovery 和 sysupgrade 分开发布，三者功能不同。不要改后缀、强制升级或从别的机器复制 factory。
+
+对于已经运行 OpenWrt 的机器，可通过有线 LAN 在路由器上查看以下信息。输出可能有设备标识，公开分享前先脱敏。
+
+```sh
+ubus call system board
+cat /proc/mtd
+for v in /sys/class/ubi/ubi*/name; do echo "$v $(cat "$v")"; done
+```
+
+检查 board_name 是否为 `gemtek,xr1710g-ubi`。构建基准的[设备树](https://github.com/openwrt/openwrt/blob/218fac3ebf7d68c9277de724252215edafa3085f/target/linux/airoha/dts/an7581-gemtek-common.dtsi)将 UBI 设在 0x700000，长度 0x1b700000，声明 ubootenv、ubootenv2、fit、factory。需要同时核对分区、引导器文档、校准数据和恢复办法。校验下载包后，在已兼容的 OpenWrt 上还可对本地文件运行 `sysupgrade -T /tmp/固件文件名.itb` 进行只读兼容性检查。任何一项不一致都应停止。检查通过也无法保证实际开机成功。
+
+## 2. 直连作为基准
+
+用网线连接 LAN 设置管理密码，按光猫的实际模式选择 DHCP 或 PPPoE，再检查 IPv4、IPv6、Wi-Fi 和 WAN 速率。初次测试保持 Nikki 关闭。用 `xr-status` 看网口和服务。断电冷启动后，记录 WAN 与 LAN2 的速率和错误计数。重复拔插和不同链路速率的测试，测速时先固定一台有线电脑和同一台测速服务器。内网多千兆测试须使用能达到相应速率的两端设备。100 Mbps 宽带本身无法检验万兆口吞吐。
+
+如果掉速或重连异常，在 Actions 里选相同的 OpenWrt 提交和 baseline，复测相同线缆、对端和端口。两次测试的 build.json 应包含相同 openwrt 字段。要严格对照，请选 locked 并固定相同的项目版本。
+
+## 3. DNS 和透明代理
+
+手机访问网站时先把域名解析成 IP 地址，再与对应服务器交换数据。默认用 dnsmasq 在路由器上缓存结果，转发到 WAN 获得的解析器。光猫路由模式下显示的可能是光猫的地址。移动宽带可以保留这一路径，运营商的本地解析有时有利于 CDN 调度。100 Mbps 理论约 12.5 MB/s，DNS 会影响首次解析和选到的节点，无法提高签约带宽。
+
+1. 保持客户端 DNS 自动获取，在路由器上用 `cat /tmp/resolv.conf.d/resolv.conf.auto` 看 WAN 下发的服务器。用 `nslookup` 测试常访问的域名，记录网页首开速度和下载速度。
+2. 进入 LuCI → 服务 → Nikki → 配置文件，添加受信任的 Mihomo 订阅，下载并检查配置。选择该配置后启用 Nikki。订阅 URL 和调试日志可能包含身份信息，请勿提交到仓库。
+3. 新装预设只代理来自 LAN 的 TCP 和 UDP，路由器自身不接管。Nikki 启用时可接管 LAN 的普通 53 端口查询。Fake-IP 会给域名分配临时地址，Mihomo 用它找回域名并匹配规则。客户端返回 198.18 段地址可能是预期行为。测试时应从 LAN 客户端发起请求，路由器本机的 nslookup 走的是另一条路径。
+4. 在配置中确认国内直连域名和代理域名的解析路径，确保订阅节点本身可以先解析。浏览器安全 DNS 或客户端加密 DNS 可能绕过普通 DNS 接管。优先检查规则、IPv6 和客户端 DNS，再决定是否更换上游。不要同时启用多套 DNS 劫持。
+5. 测试普通网站、代理站点、IPv6、家中设备和远程连接。若异常，先停 Nikki、让客户端刷新 DNS 缓存，再对照直连结果。
+
+## 4. 远程访问
+
+通过 LuCI → VPN → Tailscale 登录，也可在路由器上运行 `tailscale up --accept-dns=false`。将手机加入同一个受信任网络，切到蜂窝数据，用 Tailscale IP 测试。可在另一台客户端运行 `tailscale ping 路由器的Tailscale地址`，观察实际为 direct 还是中继。按需限制访问规则和路由器防火墙。默认不向公网开放管理端口。
+
+访问家中 8 TB 硬盘还需要提供文件服务。若硬盘接在另一台主机上，优先在该主机装 Tailscale，只授权自己的设备访问对应服务。若无法安装，可另行配置子网路由、批准路由并检查访问规则。此镜像未预装 Samba、Docker 或自动挂载脚本。远程读取的速度主要受家中上行、两端链路、存储与中继影响。先实测上行，再决定是否增购文件服务器。
+
+## 参考资料
+
+- [OpenWrt 官方机型镜像](https://downloads.openwrt.org/snapshots/targets/airoha/an7581/)
+- [Nikki 项目](https://github.com/nikkinikki-org/OpenWrt-nikki)
+- [dnsmasq 手册](https://thekelleys.org.uk/dnsmasq/docs/dnsmasq-man.html)
+- [DNS 与 CDN 选址](https://developers.google.com/speed/public-dns/faq)
+- [Tailscale 连接类型](https://tailscale.com/docs/reference/connection-types)
+- [Tailscale 命令行](https://tailscale.com/docs/reference/tailscale-cli)

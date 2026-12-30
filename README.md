@@ -6,6 +6,8 @@
 
 > **仅支持已确认兼容 OpenWrt UBI 布局的 XR1710G。** 机型标识为 `gemtek,xr1710g-ubi`。Web U-Boot 页面本身无法证明兼容。固件只用于已有兼容系统的升级。请先备份本机分区、MAC 和无线校准数据，验证恢复路径。切勿跨机型、跨布局强刷。本项目不自动刷机，不附带任何用户账号或订阅。
 
+[本地编译和验证记录](docs/validation.md) · [家庭网络与刷前验收清单](docs/home-network.md) · [硬件补丁明细](hardware/README.md)
+
 ## 获取构建
 
 打开 [Actions](https://github.com/To1and/Toland-OpenWrt-XR1710g/actions/workflows/firmware.yml)，选择成功运行的固件附件。下载解压后执行 `sha256sum -c SHA256SUMS`，查看 `build.json` 的源码提交、硬件组合和检查结果。候选镜像仍需实机验证。
@@ -43,6 +45,14 @@ JOBS=4 scripts/build.sh work/openwrt out
 ## 验证边界
 
 构建检查覆盖设备标识、FIT 组件哈希、设备树、根文件系统、软件包清单和二进制架构。它无法证明真实设备上的万兆链路、无线覆盖、Tailscale 直连、DNS 和订阅效果。日用前建议以 baseline 为对照，测试冷启动、WAN 和 LAN2 重插与切速、双向吞吐、IPv6、直连与代理出口、手机蜂窝网络回家访问。
+
+如需在普通 Linux 用户环境复查自己构建的可信镜像，可在安装 qemu-user、squashfs-tools 和 Python 3 后，在项目根目录运行以下命令。请使用隔离的临时环境，QEMU 用户模式会执行包内代码。此项本地测试独立于 Actions 的自动镜像检查。
+
+```bash
+tests/smoke.sh out
+```
+
+脚本读取最终镜像，运行 ARM64 版 Mihomo、Tailscale、yq 和 UCI，用本机回环地址测试 DNS Fake-IP 与 HTTP DIRECT 规则，并检查初始化和重复运行时的密钥保留行为。测试不使用真实订阅或 Tailscale 账号。
 
 ## 许可
 
