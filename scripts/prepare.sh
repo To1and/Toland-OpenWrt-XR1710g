@@ -23,11 +23,12 @@ while read -r type name url; do
 done < feeds.conf
 ./scripts/feeds install -a
 cp "$root/config/router.seed" .config
+if [[ "$profile" == performance ]]; then cat "$root/config/performance.seed" >> .config; fi
 if [[ -n "${XR_GO_ROOT:-}" ]]; then
     [[ -x "$XR_GO_ROOT/bin/go" && "$XR_GO_ROOT" =~ ^/[a-zA-Z0-9_./+-]+$ ]]
     printf 'CONFIG_GOLANG_EXTERNAL_BOOTSTRAP_ROOT="%s"\n# CONFIG_GOLANG_BUILD_BOOTSTRAP is not set\n' "$XR_GO_ROOT" >>.config
 fi
 make defconfig
-"$root/scripts/check-config.sh" "$dest"
+"$root/scripts/check-config.sh" "$dest" "$profile"
 "$root/scripts/files.sh" "$dest" "$profile"
 printf 'OpenWrt %s (%s)\n' "$rev" "$profile"

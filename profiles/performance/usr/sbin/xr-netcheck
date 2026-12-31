@@ -1,0 +1,65 @@
+#!/bin/sh
+# No writes, module changes, client MAC addresses or subscription data.
+set -u
+[ "$(cat /tmp/sysinfo/board_name 2>/dev/null)" = gemtek,xr1710g-ubi ] || { echo 'Wrong board'; exit 2; }
+get() { uci -q get "$1" 2>/dev/null || :; }
+statval() { cat "$1" 2>/dev/null || echo '?'; }
+out=$(get network.wan.device)
+lan=$(get network.lan.device)
+v6=$(get network.wan6.device)
+state=unknown
+is_lan() { [ -e "/sys/class/net/br-lan/brif/$1" ]; }
+if [ "$lan" = br-lan ] && is_lan lan2 && is_lan lan3; then
+    if [ "$out" = lan4 ] && is_lan wan && ! is_lan lan4; then
+        state=performance
+    elif [ "$out" = wan ] && is_lan lan4 && ! is_lan wan; then
+        state=original
+    fi
+fi
+case "$v6" in ''|@wan|"$out") ;; *) state=unknown ;; esac
+printf 'live_layout=%s wan_device=%s lan_device=%s wan6_device=%s\n' "$state" "$out" "$lan" "${v6:-unset}"
+case "$out" in
+    wan|lan4)
+        lm=$(statval /sys/class/net/br-lan/address)
+        wm=$(statval "/sys/class/net/$out/address")
+        if [ "$lm" != '?' ] && [ "$lm" = "$wm" ]; then
+            echo 'Check WAN MAC binding. br-lan and the uplink have the same MAC.'
+        fi
+        ;;
+esac
+case "$state" in
+    performance) echo 'Modem -> LAN4. 10G hosts -> physical WAN and LAN2. Admin -> LAN3.' ;;
+    original) echo 'Original configuration retained. Modem -> physical WAN. Do NOT attach modem to LAN4.' ;;
+    *) echo 'Check active bridge membership, VLANs and WAN before attaching the modem.' ;;
+esac
+for dev in wan lan2 lan3 lan4; do
+    path="/sys/class/net/$dev"
+    speed=$(statval "$path/speed")
+    printf '%s link=%s Mbps=%s mtu=%s rxerr=%s txerr=%s rxdrop=%s txdrop=%s\n' \
+        "$dev" "$(statval "$path/carrier")" "$speed" "$(statval "$path/mtu")" \
+        "$(statval "$path/statistics/rx_errors")" "$(statval "$path/statistics/tx_errors")" \
+        "$(statval "$path/statistics/rx_dropped")" "$(statval "$path/statistics/tx_dropped")"
+    if [ "$state" = performance ] && { [ "$dev" = wan ] || [ "$dev" = lan2 ]; } && [ "$speed" != 10000 ]; then
+        echo "  $dev is not currently at 10G."
+    fi
+    ethtool -k "$dev" 2>/dev/null | awk '/^(tcp-segmentation-offload|generic-segmentation-offload|generic-receive-offload|large-receive-offload):/ {print "  " $0}'
+    for file in "$path"/queues/rx-*/rps_cpus; do
+        [ -r "$file" ] && printf '  %s %s\n' "$file" "$(statval "$file")"
+    done
+done
+echo 'Settings only, these do not prove offload of a specific flow'
+for opt in 'network.@globals[0].packet_steering' 'firewall.@defaults[0].flow_offloading' 'firewall.@defaults[0].flow_offloading_hw' nikki.config.enabled; do
+    val=$(get "$opt")
+    printf '%s=%s\n' "$opt" "${val:-default}"
+done
+if [ -r /proc/net/nf_conntrack ]; then
+    awk '/\[HW_OFFLOAD\]/ {hw++} /\[OFFLOAD\]/ {sw++} END {print "HW_OFFLOAD=" hw+0, "OFFLOAD=" sw+0}' /proc/net/nf_conntrack
+else
+    echo 'conntrack offload counters unavailable'
+fi
+echo 'Radio channel and most recent station link rates (not measured goodput)'
+iw dev 2>/dev/null | awk '/Interface / {print $2}' | while read -r iface; do
+    iw dev "$iface" info 2>/dev/null | awk '$1=="Interface" || $1=="channel"'
+    iw dev "$iface" station dump 2>/dev/null | awk '/signal:|[rt]x bitrate:|tx retries:|tx failed:/ {print}'
+done
+[ "$state" = performance ]

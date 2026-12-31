@@ -1,0 +1,8 @@
+仅用于已确认兼容 gemtek,xr1710g-ubi 的现有 OpenWrt UBI 系统。
+不是原厂升级、引导或救援镜像。未做实机启动和万兆吞吐验证。
+首次使用或恢复出厂设置前拔掉光猫和其他上联线，只接电脑到 LAN3。
+登录后运行 xr-netcheck 或通过 LuCI 核对端口，再接光猫。
+performance 全新配置的 LAN4 为外网口，原 WAN 与 LAN2 是两个万兆内网口。
+保留旧配置升级时，实际端口分配可能仍和原来一样，请以当前配置为准。
+严禁将光猫接在内网桥上。不要强制刷写。解压后先运行 sha256sum -c SHA256SUMS。
+https://github.com/To1and/Toland-OpenWrt-XR1710g/blob/main/docs/performance.md

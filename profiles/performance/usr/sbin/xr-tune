@@ -1,0 +1,56 @@
+#!/bin/sh
+# Opt-in, reversible settings for measured comparisons. Run over wired LAN3.
+set -eu
+[ "$(cat /tmp/sysinfo/board_name)" = gemtek,xr1710g-ubi ] || exit 2
+get() { uci -q get "$1" || :; }
+die() { echo "$*" >&2; exit 1; }
+clean() { [ -z "$(uci changes "$1")" ] || die 'Save or discard pending LuCI changes first.'; }
+radio() {
+    case "$1" in ''|*[!a-zA-Z0-9_]*) die 'Provide a UCI radio name.' ;; esac
+    [ "$(get wireless."$1")" = wifi-device ] && [ "$(get wireless."$1".band)" = 5g ] || die 'Only an existing 5 GHz radio is supported.'
+    [ "$(get wireless."$1".disabled)" != 1 ] || die 'Configure and enable your secured AP in LuCI first.'
+    reg=$(get wireless."$1".country)
+    case "$reg" in [A-Z][A-Z]) ;; *) die 'Set the actual local country in LuCI first.' ;; esac
+    old=$(get wireless."$1".htmode)
+    case "$old" in EHT80|EHT160) ;; *) die 'Use EHT80 or EHT160 in LuCI before comparing.' ;; esac
+}
+case "${1:-show}" in
+    show)
+        for name in $(uci show wireless | sed -n 's/^wireless\.\([a-zA-Z0-9_]*\)=wifi-device$/\1/p'); do
+            printf '%s band=%s width=%s country=%s channel=%s\n' "$name" \
+                "$(get wireless."$name".band)" "$(get wireless."$name".htmode)" \
+                "$(get wireless."$name".country)" "$(get wireless."$name".channel)"
+        done
+        v=$(get 'network.@globals[0].packet_steering')
+        printf 'packet_steering=%s\n' "${v:-default}"
+        ;;
+    width)
+        [ "$#" = 3 ] || die 'xr-tune width RADIO EHT80|EHT160'
+        clean wireless
+        radio "$2"
+        case "$3" in EHT80|EHT160) ;; *) die 'Invalid 5 GHz width.' ;; esac
+        [ "$old" != "$3" ] || exit 0
+        printf 'Restore with: xr-tune width %s %s\n' "$2" "$old"
+        uci set "wireless.$2.htmode=$3"
+        uci commit wireless
+        wifi reload
+        ;;
+    steering)
+        [ "$#" = 2 ] || die 'xr-tune steering 0|1|default'
+        [ -x /etc/init.d/packet_steering ] || die 'packet_steering service not installed.'
+        clean network
+        [ "$(get 'network.@globals[0]')" = globals ] || die 'Missing network globals.'
+        key='network.@globals[0].packet_steering'
+        old=$(get "$key")
+        case "$old" in ''|0|1|2) ;; *) die 'Unexpected steering value.' ;; esac
+        printf 'Restore with: xr-tune steering %s\n' "${old:-default}"
+        case "$2" in
+            0|1|2) uci set "$key=$2" ;;
+            default) [ -n "$old" ] || exit 0; uci delete "$key" ;;
+            *) die 'Invalid steering mode.' ;;
+        esac
+        uci commit network
+        /etc/init.d/packet_steering reload
+        ;;
+    *) die 'xr-tune show | width RADIO EHT80|EHT160 | steering 0|1|2|default' ;;
+esac

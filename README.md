@@ -8,6 +8,12 @@
 
 [本地编译和验证记录](docs/validation.md) · [家庭网络与刷前验收清单](docs/home-network.md) · [硬件补丁明细](hardware/README.md)
 
+## 双万兆内网 performance
+
+**先断开光猫和其他上联，接 LAN3 管理。新配置会把机身 WAN 改为内网，LAN4 改为上联。** 在 LuCI 或用 `xr-netcheck` 核对实际桥成员和外网接口后再接光猫。保留旧配置升级不会强制交换角色，反向切换同样要核对。刷机前阅读[接线、切换、恢复与测速说明](docs/performance.md)。
+
+此配置额外移植 Airoha 跨 PPE 出口 MTU 修复，提供完整 iw、iwinfo、bridge、`xr-netcheck`、`xr-tune` 和[终端测速工具](tools/xr-bench.py)。保留官方 MT7996 NPU 支持、Nikki 和 Tailscale。未验证实机，不能据此推断万兆桥接、Wi-Fi 或代理转发吞吐。
+
 ## 获取构建
 
 打开 [Actions](https://github.com/To1and/Toland-OpenWrt-XR1710g/actions/workflows/firmware.yml)，选择成功运行的固件附件。下载解压后执行 `sha256sum -c SHA256SUMS`，查看 `build.json` 的源码提交、硬件组合和检查结果。候选镜像仍需实机验证。
@@ -16,10 +22,11 @@
 |---|---|
 | main | 每次解析官方主线的完整提交号并固定到本次构建 |
 | locked | 使用 config/openwrt.ref 中的可复现起点 |
+| performance | 双万兆内网，LAN4 上联，含 tuned 和跨 PPE MTU 修复 |
 | tuned | 使用 Wiro 620 加 Naoki 743、744 及 XR1710G 专用设备树增量 |
 | baseline | 保留相同应用和网络预设，使用官方原始驱动 |
 
-北京时间每周三、周日 03:23 检查一次，GitHub 可能延后执行。检测到相同主线和相同项目代码的有效固件附件时跳过构建。源码或工作流变动推送到 main 时自动编译，也支持手动选择两个参数。构建附件保留 14 天。定时任务不会改写主分支或自动部署，连续 60 天没有仓库活动时 GitHub 可能停用计划任务。
+北京时间每周三、周日 03:23 检查 tuned，03:53 单独检查 performance，GitHub 可能延后执行。检测到相同主线和相同项目代码的有效固件附件时跳过构建。配置、代码或工作流变动推送到 main 时自动编译 performance，也支持手动选择配置。两种布局的附件有独立名称。构建附件保留 14 天。定时任务不会改写主分支或自动部署，连续 60 天没有仓库活动时 GitHub 可能停用计划任务。
 
 ## 家庭网络预设
 
@@ -35,7 +42,7 @@
 
 ```bash
 rev=$(scripts/resolve.sh locked)
-scripts/prepare.sh work/openwrt "$rev" tuned
+scripts/prepare.sh work/openwrt "$rev" performance
 JOBS=4 scripts/build.sh work/openwrt out
 (cd out && sha256sum -c SHA256SUMS)
 ```
@@ -46,7 +53,7 @@ JOBS=4 scripts/build.sh work/openwrt out
 
 构建检查覆盖设备标识、FIT 组件哈希、设备树、根文件系统、软件包清单和二进制架构。它无法证明真实设备上的万兆链路、无线覆盖、Tailscale 直连、DNS 和订阅效果。日用前建议以 baseline 为对照，测试冷启动、WAN 和 LAN2 重插与切速、双向吞吐、IPv6、直连与代理出口、手机蜂窝网络回家访问。
 
-如需在普通 Linux 用户环境复查自己构建的可信镜像，可在安装 qemu-user、squashfs-tools 和 Python 3 后，在项目根目录运行以下命令。请使用隔离的临时环境，QEMU 用户模式会执行包内代码。此项本地测试独立于 Actions 的自动镜像检查。
+如需在普通 Linux 用户环境复查自己构建的可信镜像，可在安装 qemu-user、squashfs-tools 和 Python 3 后，在项目根目录运行以下命令。请使用隔离的临时环境，QEMU 用户模式会执行包内代码。工作流也在上传固件前执行此测试和损坏镜像拒绝测试。
 
 ```bash
 tests/smoke.sh out

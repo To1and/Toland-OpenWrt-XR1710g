@@ -98,10 +98,43 @@ def main(tree, out):
             return run(unsq,"-processors","1","-cat",tmp/"root.sqfs",name)
         info = extract("etc/xr-build").decode()
         check("openwrt="+rev in info,"Stale source identity")
+        check(extract("etc/xr-build") == (tree/"files/etc/xr-build").read_bytes(),"Stale build profile")
         profile_name = dict(line.split("=",1) for line in info.splitlines() if "=" in line)["profile"]
-        check(profile_name in ("tuned","baseline"),"Unknown build variant")
-        check(opt == (["5","8"] if profile_name=="tuned" else []),"Unexpected SerDes flags")
+        check(profile_name in ("tuned","baseline","performance"),"Unknown build variant")
+        check(opt == (["5","8"] if profile_name!="baseline" else []),"Unexpected SerDes flags")
         report["variant"] = profile_name
+        board_script = extract("etc/board.d/02_network").decode()
+        # Evaluate just the case dispatch with mocked ucidef calls. No board writes.
+        fn = "an7581_setup_interfaces()" + board_script.split("an7581_setup_interfaces()", 1)[1].split("\n}", 1)[0] + "\n}"
+        def mapping(model):
+            cmd = fn + """
+ucidef_set_interfaces_lan_wan() { printf '%s|%s' "$1" "$2"; }
+an7581_setup_interfaces "$1"
+"""
+            return run("sh", "-ec", cmd, "ports", model).decode()
+        layout = mapping(board)
+        check(mapping("gemtek,w1700k-ubi") == "lan2 lan3 lan4|wan", "Unexpected W1700K modification")
+        fast = profile_name == "performance"
+        check(layout == ("lan2 lan3 wan|lan4" if fast else "lan2 lan3 lan4|wan"), "Wrong LAN/WAN defaults")
+        lan, wan = layout.split("|")
+        report["fresh_install"] = {"lan":lan.split(), "wan":wan}
+        if fast:
+            more = {"ip-bridge", "iw-full", "iwinfo", "ethtool", "iperf3", "kmod-nft-offload"}
+            check(more <= pkgs, "Missing performance packages " + str(more-pkgs))
+            report["required"] = sorted(need | more)
+            for name in ("usr/sbin/xr-netcheck","usr/sbin/xr-tune"):
+                check(extract(name)==(tree/"files"/name).read_bytes(), "Bad performance helper: "+name)
+            check("fresh_wan=lan4" in info, "Wrong port metadata")
+            check("CONFIG_MT7996_NPU=y" in (tree/"package/kernel/mt76/Makefile").read_text(), "MT7996 NPU change")
+            (src,) = (tree/"build_dir").glob("target-*/linux-airoha_an7581/linux-*/drivers/net/ethernet/airoha/airoha_ppe.c")
+            ppe = src.read_text()
+            check("REG_PPE_MTU(i, index)" in ppe and "spin_lock(&ppe_mtu_lock)" in ppe and
+                  "i < eth->soc->num_ppe" in ppe, "Missing PPE patch in kernel build")
+            obj = src.with_suffix(".o")
+            check(obj.is_file() and obj.read_bytes()[18:20] == b"\xb7\x00", "Missing AArch64 PPE object")
+            report["ppe_source_sha256"] = digest(src)
+            report["ppe_object_sha256"] = digest(obj)
+            report["hardware_throughput_tested"] = False
         for name in ("usr/libexec/mihomo","usr/sbin/tailscaled"):
             binary = extract(name)
             check(binary[:4]==b"\x7fELF" and binary[18:20]==b"\xb7\x00","Wrong ELF " + name)
@@ -117,6 +150,8 @@ def main(tree, out):
         shutil.copyfile(tmp/"metadata.json",out/"metadata.json")
     for f in [fit,manifest,bindir/"feeds.buildinfo",bindir/"version.buildinfo"]:
         shutil.copy2(f,out/f.name)
+    if report["variant"]=="performance":
+        shutil.copyfile(Path(__file__).resolve().parents[1]/"profiles/performance-notice.txt", out/"READ-ME-FIRST.txt")
     (out/"build.json").write_text(json.dumps(report,indent=2)+"\n")
     (out/"SHA256SUMS").write_text("".join(digest(p)+"  "+p.name+"\n" for p in sorted(out.iterdir())))
     print(json.dumps(report,indent=2))
