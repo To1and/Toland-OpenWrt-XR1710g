@@ -126,6 +126,16 @@ an7581_setup_interfaces "$1"
                 check(extract(name)==(tree/"files"/name).read_bytes(), "Bad performance helper: "+name)
             check("fresh_wan=lan4" in info, "Wrong port metadata")
             check("CONFIG_MT7996_NPU=y" in (tree/"package/kernel/mt76/Makefile").read_text(), "MT7996 NPU change")
+            kernel_version, = [line.split()[-1].split("~")[0] for line in manifest.read_text().splitlines()
+                               if line.startswith("kernel - ")]
+            check(re.fullmatch(r"[0-9.]+",kernel_version), "Unexpected kernel release format")
+            report["wifi_modules"] = {}
+            for module in ["mt76", "mt7996e"]:
+                ko = extract("lib/modules/"+kernel_version+"/"+module+".ko")
+                check(ko[:4] == b"\x7fELF" and ko[18:20] == b"\xb7\x00", "Wrong radio module arch")
+                for symbol in (b"mt76_npu_init", b"mt76_npu_check_ppe"):
+                    check(symbol in ko, "Missing NPU support in "+module)
+                report["wifi_modules"][module] = hashlib.sha256(ko).hexdigest()
             (src,) = (tree/"build_dir").glob("target-*/linux-airoha_an7581/linux-*/drivers/net/ethernet/airoha/airoha_ppe.c")
             ppe = src.read_text()
             check("REG_PPE_MTU(i, index)" in ppe and "spin_lock(&ppe_mtu_lock)" in ppe and
