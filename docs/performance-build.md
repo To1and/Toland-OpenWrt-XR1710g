@@ -1,6 +1,21 @@
-# performance 首次本地验证
+# performance 首次云端和本地验证
 
 2027-01-01（北京时间）。构建为实验镜像，未在真实路由器上启动或测量吞吐。首次刷入前先拔掉光猫，电脑接 LAN3，详见[接线和验收](performance.md)。
+
+## GitHub Actions 构建
+
+[构建记录 53022134108](https://github.com/To1and/Toland-OpenWrt-XR1710g/actions/runs/53022134108)使用项目提交 [adb43bb](https://github.com/To1and/Toland-OpenWrt-XR1710g/commit/adb43bbf18438c1c323ed27ba8dceb9e35e28086) 和 OpenWrt main `50ca576f4edb`，首次运行成功，全程 64 分 28 秒。该次[构建附件](https://github.com/To1and/Toland-OpenWrt-XR1710g/actions/runs/53022134108/artifacts/18356083239)按 14 天保留策略在北京时间 2027-01-15 04:08 到期。
+
+| 云端文件 | SHA-256 |
+|---|---|
+| 原始 ZIP | `7c6ca5348c3b00c5cd7de33c0a19b265b6fe1ae67d4dbd5eba51e24a43b544b9` |
+| 解压后的 sysupgrade ITB，47,345,931 字节 | `f68d5ce86d6854d5ebd8e46dbaf9e418e8dcb66c4d822b66a85f2cbaf24fe353` |
+
+下载后核对了 GitHub 记录的 ZIP 摘要及包内 `SHA256SUMS` 的全部 7 项。对云端 ITB 重新检查了 FIT、设备树、网络配置、无线模块和升级元数据。用 QEMU 用户模式运行了镜像内的 ARM64 程序，验证了 Nikki 重复初始化、Mihomo 本地解析和 HTTP 直连。损坏副本被 fwtool 和 FIT 校验拒绝。
+
+两次构建的内核、设备树、181 个软件包的清单和 feeds 版本逐字节一致。对照根文件系统时，有 11 个文件的内容不同，涉及 APK 公钥及数据库、Mihomo、Tailscale、yq、iperf3、相关库和 LuCI 版本信息。两份 ITB 的摘要因此不同，请按下载来源核对。后续构建应使用各自附件内的校验清单。
+
+## 本地构建
 
 | 项目 | 本次记录 |
 |---|---|
