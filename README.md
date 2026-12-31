@@ -10,6 +10,8 @@
 
 ## 双万兆内网 performance
 
+[首次 performance 本地构建验证](docs/performance-build.md)
+
 **先断开光猫和其他上联，接 LAN3 管理。新配置会把机身 WAN 改为内网，LAN4 改为上联。** 在 LuCI 或用 `xr-netcheck` 核对实际桥成员和外网接口后再接光猫。保留旧配置升级不会强制交换角色，反向切换同样要核对。刷机前阅读[接线、切换、恢复与测速说明](docs/performance.md)。
 
 此配置额外移植 Airoha 跨 PPE 出口 MTU 修复，提供完整 iw、iwinfo、bridge、`xr-netcheck`、`xr-tune` 和[终端测速工具](tools/xr-bench.py)。保留官方 MT7996 NPU 支持、Nikki 和 Tailscale。未验证实机，不能据此推断万兆桥接、Wi-Fi 或代理转发吞吐。

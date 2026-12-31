@@ -19,10 +19,29 @@ with open(b["file"],"rb") as f:
     f.seek(entry["offset"])
     Path(sys.argv[1]).write_bytes(f.read(entry["size"]))
 PY
+variant=$(python3 -c 'import json;print(json.load(open("build.json"))["variant"])')
+extra=()
+if [[ "$variant" = performance ]]; then
+    extra=(usr/bin/iperf3 usr/sbin/iw usr/sbin/bridge usr/sbin/xr-netcheck usr/sbin/xr-tune bin/busybox etc/board.d/02_network)
+fi
 "${UNSQUASHFS:-unsquashfs}" -no-progress -no-xattrs -processors 2 -d "$q" "$tmp/root.sqfs" \
     lib usr/lib sbin/uci usr/libexec/mihomo usr/bin/yq usr/sbin/tailscaled \
-    etc/config/nikki etc/config/tailscale etc/uci-defaults/98-toland-xr >/dev/null
-run_arm() { qemu-aarch64 -L "$q" "$@"; }
+    etc/config/nikki etc/config/tailscale etc/uci-defaults/98-toland-xr "${extra[@]}" >/dev/null
+run_arm() { qemu-aarch64 -U LD_LIBRARY_PATH -L "$q" "$@"; }
+if [[ "$variant" = performance ]]; then
+run_arm "$q"/usr/bin/iperf3 -v |sed -n '1p'
+run_arm "$q"/usr/sbin/iw --version
+run_arm "$q"/usr/sbin/bridge -V
+for s in "$q"/usr/sbin/xr-*;do test -x "$s"; run_arm "$q"/bin/busybox ash -n "$s";done
+sed -n '/^an7581_setup_interfaces()/,/^}/p' "$q"/etc/board.d/02_network > "$tmp/testmapping.sh"
+cat >> "$tmp/testmapping.sh" <<'TEST'
+ucidef_set_interfaces_lan_wan() { echo "$1|$2"; }
+test "$(an7581_setup_interfaces gemtek,xr1710g-ubi)" = 'lan2 lan3 wan|lan4' || exit 1
+test "$(an7581_setup_interfaces gemtek,w1700k-ubi)" = 'lan2 lan3 lan4|wan' || exit 1
+echo 'PASS: ARM64 BusyBox ash and board dispatch'
+TEST
+run_arm "$q"/bin/busybox ash "$tmp/testmapping.sh"
+fi
 run_arm "$q/usr/libexec/mihomo" -v
 run_arm "$q/usr/sbin/tailscaled" --version
 run_arm -0 tailscale "$q/usr/sbin/tailscaled" version
