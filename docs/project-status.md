@@ -1,6 +1,6 @@
 # XR1710G 项目交接与验证记录
 
-记录日期为 2027 年 1 月 1 日。后续构建请查阅 [GitHub Actions](https://github.com/To1and/Toland-OpenWrt-XR1710g/actions/workflows/firmware.yml)。
+记录日期为 2027 年 1 月 1 日（北京时间）。先读[维护约定](../AGENTS.md)，后续构建请查阅 [GitHub Actions](https://github.com/To1and/Toland-OpenWrt-XR1710g/actions/workflows/firmware.yml)。
 
 **两版候选固件已通过离线检查，尚未实机验证。** 下一步是核对待升级设备的 OpenWrt 版本、引导方案、分区、校准数据备份和恢复路径。现有 OpenWrt 能启动，仍不足以确认它与官方 UBI 布局兼容。
 
@@ -23,12 +23,27 @@ ssh root@192.168.1.1 'sh -s' < tools/xr-preflight.sh
 
 脚本只读取系统和网口元数据。`result=review` 表示需要逐项核实差异。`result=metadata_match` 只表示检查项符合预期，仍需确认引导兼容性、备份和救援方案，并对具体镜像做 `sysupgrade -T` 检查。请勿强制升级。不要把订阅、密码、密钥、MAC、分区备份、个人设备配置或含临时下载凭据的日志提交到公开仓库。
 
-## 两个可追溯的构建
+## 项目历史与构建来源
+
+2027-01-01 已完成一次署名修复。接管时本地克隆仍在旧提交 `5df8993`，与 GitHub 各有 6 个不同提交。逐对比较全部 9 个提交的 tree、正文、作者日期和提交日期，结果完全一致。GitHub Commit API 确认修复后的 9 个提交均关联维护者账号。本地已对齐 `9d8ccbb`。遇到相同分叉先逐项确认没有独有工作，勿合并旧链或再次重写公开历史。
+
+| 旧项目提交（历史运行保留原值） | 修复后同树提交 |
+|---|---|
+| `27e901e098d3f7be71ef961d1cbbcbc3e92f7ff7` | `f220e6c2ba1b1a0ba1f73dd0557943a328c32a3c` |
+| `54e381de9fb8eee0ba88739e9ce0ee3fe4153596` | `047d00ec6bc61d992e553eb4379d9b8069c62bee` |
+| `adb43bbf18438c1c323ed27ba8dceb9e35e28086` | `0ef3bec58c9c909e3870e4fce16ca2eaa6da13cc` |
+| `48877a9299ef744deef44737137261bced585193` | `340352df44696b1d785fb0fe5a285715cec85e5d` |
+| `df9ca6cf750cf5c74ae529ab3e6bd8dbc4c8197d` | `0dd82269b3ae6cacc8f4436616cc5c78ba2d9bbc` |
+| `5df8993a72b60a0f5012becd6e73cc9e5798d562` | `9d8ccbb57a7468743550d83366a2ec55b32993ea` |
+
+上表只映射项目历史。OpenWrt、feeds 及原始二进制摘要保持各次运行的真实值。相同项目树的两次构建仍可能解析到不同主线，或因签名材料、构建时间而产生不同镜像。
+
+## 首批两个可追溯的构建
 
 | 项目 | [tuned](validation.md) | [performance](performance-build.md) |
 |---|---|---|
 | GitHub Actions | [52655309758](https://github.com/To1and/Toland-OpenWrt-XR1710g/actions/runs/52655309758) | [53022134108](https://github.com/To1and/Toland-OpenWrt-XR1710g/actions/runs/53022134108) |
-| 项目提交 | `9e50646` | `adb43bb` |
+| 实际项目提交 → 同树提交 | `9e50646`（未变） | `adb43bb` → `0ef3bec` |
 | OpenWrt main | `218fac3ebf7d` | `50ca576f4edb` |
 | Linux 与软件包 | 6.18.71，179 个 | 6.18.71，181 个 |
 | 全新配置上联 | 机身 WAN | LAN4 |
