@@ -6,7 +6,7 @@
 
 > **仅支持已确认兼容 OpenWrt UBI 布局的 XR1710G。** 机型标识为 `gemtek,xr1710g-ubi`。Web U-Boot 页面本身无法证明兼容。固件只用于已有兼容系统的升级。请先备份本机分区、MAC 和无线校准数据，验证恢复路径。切勿跨机型、跨布局强刷。本项目不自动刷机，不附带任何用户账号或订阅。
 
-[本地编译和验证记录](docs/validation.md) · [家庭网络与刷前验收清单](docs/home-network.md) · [硬件补丁明细](hardware/README.md)
+[项目交接与验证进度](docs/project-status.md) · [本地编译和验证记录](docs/validation.md) · [家庭网络与刷前验收清单](docs/home-network.md) · [硬件补丁明细](hardware/README.md)
 
 ## 双万兆内网 performance
 
