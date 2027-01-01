@@ -24,6 +24,7 @@
 
 ## 构建与证据
 
+- [无线设计与验收](docs/wireless.md)适用于所有现有及新增配置。仅由公共 `files/etc/board.d/90-xr-country` 设置加拿大（CA）三频默认值，不覆盖已有 UCI。升级无线栈须复核启动顺序、有效限制、数据库来源和镜像摘要，禁止绕过监管、改写校准或强开功率及带宽。开发时运行 `python3 tests/wireless.py`，出包前运行完整镜像测试。
 - 官方 OpenWrt main + 独立配置和补丁。目标仅限 `airoha/an7581` 的 `gemtek_xr1710g-ubi`。main 在构建时固定上游提交，locked 读 `config/openwrt.ref`。feeds 单独锁定。区分项目 SHA、上游 SHA、运行 ID、附件 ID、ZIP 和 ITB 的摘要。
 - baseline 保留上游驱动，tuned 加链路补丁，performance 再加 PPE MTU、端口预设和诊断工具。更新上游先审内核系列、补丁重复与顺序、DTS、升级和校准路径、mt76/NPU，三种配置各用干净树复核。优先用上游修复。保留补丁来源，更新对应 SHA256SUMS。不要整目录覆盖社区驱动或分区定义。
 - 在仓库根目录执行 `bash tests/preflight.sh`、`bash tests/network.sh`。Mac 可做脚本、元数据、源码和模拟检查。完整构建使用 Linux，按 [工作流](.github/workflows/firmware.yml) 运行配置、编译、FIT、根文件系统、PPE、QEMU 用户态及损坏拒绝测试。不得放宽检查来通过测试。不要重复触发相同构建。

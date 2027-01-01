@@ -6,20 +6,27 @@
 
 ## 当前候选与下一步
 
-- 最新完整构建为 performance，OpenWrt `dc90bac4ce45`，Linux 6.18.71，181 个包。署名修复前的 [53071230455](https://github.com/To1and/Toland-OpenWrt-XR1710g/actions/runs/53071230455) 与修复后的 [53072115184](https://github.com/To1and/Toland-OpenWrt-XR1710g/actions/runs/53072115184) 都已成功。两次的项目文件树、上游、feeds、内核、DTB 和包清单相同，根文件系统有 4 项文件内容不同。见[构建与差异复核](performance-build.md)。
-- 后续评估优先使用修复后的 Artifact `18383150259`，ITB 为 47,329,547 字节，SHA-256 为 `76846860a93f86a01f3673418cb44890f1ceb874c77e7da5f460826a5cad50ce`。选择依据是源码追溯便利，仍须独立确认实机兼容性。新配置将机身 WAN 桥入 LAN，LAN4 用作上联。
+- 项目 `2561894` 起，所有配置采用[加拿大（CA）三频默认值](wireless.md)，原有无线 UCI 不自动迁移。新机部署先核实实际地点、认证、信道和有效功率。禁止仅凭 CA 或 EHT 能力标志启用高功率、宽信道或 MLO。
+- 在 main `dc90bac4ce45` 和 locked `218fac3ebf7d` 各三份独立源码树复核公共覆盖层、硬件补丁及无线生成器。六份脚本相同。用旧版 tuned 和 performance 镜像提取的生成器、加入新脚本的临时目录和相同上游版本的 Mac 原生 jshn、ucode、UCI 模拟三频创建、已有设置保留、重建及其他机型。另检查冲突输入和错误数据库被拒绝。未访问实体设备。
+- 首次现场操作按恢复与网络清单从只读核对开始。performance 新配置仍将机身 WAN 桥入 LAN，LAN4 用作上联。
+
+## CA 预设之前的历史候选
+
+- performance，OpenWrt `dc90bac4ce45`，Linux 6.18.71，181 个包。署名修复前的 [53071230455](https://github.com/To1and/Toland-OpenWrt-XR1710g/actions/runs/53071230455) 与修复后的 [53072115184](https://github.com/To1and/Toland-OpenWrt-XR1710g/actions/runs/53072115184) 都已成功。两次的项目文件树、上游、feeds、内核、DTB 和包清单相同，根文件系统有 4 项文件内容不同。见[构建与差异复核](performance-build.md)。
+- 修复后的历史 Artifact `18383150259`，ITB 为 47,329,547 字节，SHA-256 为 `76846860a93f86a01f3673418cb44890f1ceb874c77e7da5f460826a5cad50ce`。仅作修改前对照。
 - [未发布草稿](archive.md)已保存四份云端原始 ZIP 和两份校验清单，全部回下载核验。后两份 ZIP 同名同大小，按[带 Artifact ID 的清单](checksums/2027-01-01-performance-dc90bac4ce45.sha256)区分。独立验证过官方 initramfs 救援文件的签名清单、FIT 及机型，尚未验证实际救援入口或启动。
 - 下一步先离线核对到货设备、原系统及恢复条件，之后才安排另行授权的维护窗口。尚无基于这台设备的硬件优化数据，暂不调整驱动、默认卸载、射频或 IRQ 策略。
 
 ## 在新电脑上继续
 
-从仓库根目录运行以下命令。前两项仅查看代码状态，后三项使用模拟环境，无需连接路由器。
+从仓库根目录运行以下命令。前两项仅查看代码状态，其余为静态和模拟测试，无需连接路由器。
 
 ```sh
 git status -sb
 git log -3 --oneline
 bash tests/preflight.sh
 bash tests/network.sh
+python3 tests/wireless.py
 python3 -B -m unittest discover -s tools/tests
 ```
 

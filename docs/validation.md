@@ -1,5 +1,7 @@
 # XR1710G 本地编译记录
 
+本页保留原始 tuned 的历史结果。本次记录的旧固件未包含后续新增的[加拿大无线默认值](wireless.md)。新构建及验证范围见[交接记录](project-status.md)。
+
 本记录对应 tuned 配置的本地候选镜像，构建日期为 2026-12-30。GitHub Actions 会独立编译，具体状态以[运行记录](https://github.com/To1and/Toland-OpenWrt-XR1710g/actions/workflows/firmware.yml)为准。构建时间及签名材料等差异可能改变镜像哈希，请按各自的 SHA256SUMS 验证。
 
 | 项目 | 值 |

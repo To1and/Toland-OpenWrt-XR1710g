@@ -8,9 +8,13 @@
 
 [项目交接与验证进度](docs/project-status.md) · [本地编译和验证记录](docs/validation.md) · [家庭网络与刷前验收清单](docs/home-network.md) · [硬件补丁明细](hardware/README.md)
 
+## 无线默认地区
+
+自 `2561894` 起，baseline、tuned、performance 和后续配置统一面向加拿大（Canada，CA）。2.4、5、6 GHz 新生成的 radio 都使用 `option country 'CA'`。保留配置升级不会改写已有 radio。启用前须在 LuCI 逐个确认国家与实际部署地一致，并核实设备认证及室内、DFS 等要求。参阅[监管数据库、可选迁移与实机验收](docs/wireless.md)。历史镜像不包含这项预设。
+
 ## 双万兆内网 performance
 
-[最新 performance 构建、历史验证与校验值](docs/performance-build.md)
+[performance 构建、历史验证与校验值](docs/performance-build.md)
 
 **先断开光猫和其他上联，接 LAN3 管理。新配置会把机身 WAN 改为内网，LAN4 改为上联。** 在 LuCI 或用 `xr-netcheck` 核对实际桥成员和外网接口后再接光猫。保留旧配置升级不会强制交换角色，反向切换同样要核对。刷机前阅读[接线、切换、恢复与测速说明](docs/performance.md)。
 
@@ -61,7 +65,7 @@ JOBS=4 scripts/build.sh work/openwrt out
 tests/smoke.sh out
 ```
 
-脚本读取最终镜像，运行 ARM64 版 Mihomo、Tailscale、yq 和 UCI，用本机回环地址测试 DNS Fake-IP 与 HTTP DIRECT 规则，并检查初始化和重复运行时的密钥保留行为。测试不使用真实订阅或 Tailscale 账号。
+脚本读取最终镜像，运行 ARM64 版 Mihomo、Tailscale、yq 和 UCI，用本机回环地址测试 DNS Fake-IP 与 HTTP DIRECT 规则，并检查初始化和重复运行时的密钥保留行为。无线部分用镜像内的 jshn、ucode、UCI 和模拟硬件检查三频生成、重建及已有设置保留。测试不使用真实订阅或 Tailscale 账号。
 
 ## 许可
 

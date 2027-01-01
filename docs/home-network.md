@@ -30,6 +30,8 @@ for v in /sys/class/ubi/ubi*/name; do echo "$v $(cat "$v")"; done
 
 ## 2. 直连作为基准
 
+启用 Wi-Fi 前按[监管域清单](wireless.md)核对部署地、各 radio 的国家代码、实际 PHY 限制和设备认证。新版三频默认 Canada（CA），保留配置升级后须核对旧值。加拿大以外先在 LuCI 改为实际国家。
+
 用网线连接 LAN 设置管理密码，按光猫的实际模式选择 DHCP 或 PPPoE，再检查 IPv4、IPv6、Wi-Fi 和 WAN 速率。初次测试保持 Nikki 关闭。用 `xr-status` 看网口和服务。断电冷启动后，记录 WAN 与 LAN2 的速率和错误计数。重复拔插和不同链路速率的测试，测速时先固定一台有线电脑和同一台测速服务器。内网多千兆测试须使用能达到相应速率的两端设备。100 Mbps 宽带本身无法检验万兆口吞吐。
 
 如果掉速或重连异常，在 Actions 里选相同的 OpenWrt 提交和 baseline，复测相同线缆、对端和端口。两次测试的 build.json 应包含相同 openwrt 字段。要严格对照，请选 locked 并固定相同的项目版本。

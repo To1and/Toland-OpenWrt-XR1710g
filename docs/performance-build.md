@@ -2,7 +2,9 @@
 
 2027-01-01（北京时间）。构建为实验镜像，未在真实路由器上启动或测量吞吐。首次刷入前先拔掉光猫，电脑接 LAN3，详见[接线和验收](performance.md)。
 
-## 最新主线 dc90bac4ce45 的两次完整构建
+自项目 `2561894` 起新增[三频 CA 默认值和镜像验证](wireless.md)。新构建见[交接记录](project-status.md)。下列历史镜像没有项目级国家预设。
+
+## CA 预设前 dc90bac4ce45 的两次完整构建
 
 2027-01-01 两次运行都成功。项目提交位于署名修复前后，Git tree 均为 `04b7068afcb3271225d821618b939d3f831e43f0`，工作流输入摘要前缀均为 `b8191a237349`。两份 build.json 中的上游均为 [dc90bac4ce4525d56c87a16a49ea81c9a59a40aa](https://github.com/openwrt/openwrt/commit/dc90bac4ce4525d56c87a16a49ea81c9a59a40aa)。`config/openwrt.ref` 仍指向首次 tuned 的基准。
 
