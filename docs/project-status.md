@@ -21,7 +21,7 @@ bash tests/network.sh
 ssh root@192.168.1.1 'sh -s' < tools/xr-preflight.sh
 ```
 
-脚本只读取系统和网口元数据。`result=review` 表示需要逐项核实差异。`result=metadata_match` 只表示检查项符合预期，仍需确认引导兼容性、备份和救援方案，并对具体镜像做 `sysupgrade -T` 检查。请勿强制升级。不要把订阅、密码、密钥、MAC、分区备份、个人设备配置或含临时下载凭据的日志提交到公开仓库。
+再按[恢复清单](recovery.md)使用[扩展采集](../tools/xr-inventory.sh)核对启动卷关联、UBI 健康标志和当前升级脚本摘要。脚本只读取系统和网口元数据。`result=review` 表示需要逐项核实差异。`result=metadata_match` 只表示检查项符合预期，仍需确认引导兼容性、备份和救援方案，并对具体镜像做 `sysupgrade -T` 检查。请勿强制升级。不要把订阅、密码、密钥、MAC、分区备份、个人设备配置或含临时下载凭据的日志提交到公开仓库。
 
 ## 项目历史与构建来源
 

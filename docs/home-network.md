@@ -2,6 +2,8 @@
 
 ## 1. 先确定机型和布局
 
+先读[收货检查、备份与恢复](recovery.md)。其中列出完整分区基准、扩展只读检查、引导器擦除风险和各阶段的停止条件。
+
 本项目导出的是 OpenWrt UBI 系统升级镜像。若当前机器仍运行运营商固件、只知道能进入 Web U-Boot、使用其他分区布局，或没有校准数据备份和可验证的救援路径，先不要刷。官方将 chainloader、recovery 和 sysupgrade 分开发布，三者功能不同。不要改后缀、强制升级或从别的机器复制 factory。
 
 已运行 OpenWrt 时，可以从电脑通过有线 LAN 运行[只读检查脚本](../tools/xr-preflight.sh)。在项目根目录执行下列命令，替换成当前路由器的管理地址。先核对 SSH 主机指纹，密码只在本机终端输入。
@@ -24,7 +26,7 @@ cat /proc/mtd
 for v in /sys/class/ubi/ubi*/name; do echo "$v $(cat "$v")"; done
 ```
 
-检查 board_name 是否为 `gemtek,xr1710g-ubi`。构建基准的[设备树](https://github.com/openwrt/openwrt/blob/218fac3ebf7d68c9277de724252215edafa3085f/target/linux/airoha/dts/an7581-gemtek-common.dtsi)将 UBI 设在 0x700000，长度 0x1b700000，声明 ubootenv、ubootenv2、fit、factory。需要同时核对分区、引导器文档、校准数据和恢复办法。校验下载包后，在已兼容的 OpenWrt 上还可对本地文件运行 `sysupgrade -T /tmp/固件文件名.itb` 进行只读兼容性检查。任何一项不一致都应停止。检查通过也无法保证实际开机成功。
+检查 board_name 是否为 `gemtek,xr1710g-ubi`。构建基准的[设备树](https://github.com/openwrt/openwrt/blob/218fac3ebf7d68c9277de724252215edafa3085f/target/linux/airoha/dts/an7581-gemtek-common.dtsi)将 UBI 设在 0x700000，长度 0x1b700000，声明 ubootenv、ubootenv2、fit、factory。需要同时核对分区、引导器文档、校准数据和恢复办法。校验下载包后，在已兼容的 OpenWrt 上还可对本地文件运行 `sysupgrade -T /tmp/固件文件名.itb` 进行不执行正式升级的兼容性检查。任何一项不一致都应停止。检查通过也无法保证实际开机成功。
 
 ## 2. 直连作为基准
 
