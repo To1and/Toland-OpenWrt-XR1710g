@@ -89,8 +89,10 @@ jobs:
         with:
           go-version: '1.26.12'
           cache: false
-      - name: Check port and tuning safeguards
-        run: tests/network.sh
+      - name: Check port, tuning and wireless safeguards
+        run: |
+          tests/network.sh
+          python3 tests/wireless.py
       - name: Apply the hardware profile and lock feeds
         run: |
           export XR_GO_ROOT

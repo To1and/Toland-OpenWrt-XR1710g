@@ -29,6 +29,25 @@ def digest(f):
     return hashlib.sha256(f.read_bytes()).hexdigest()
 
 
+def check_wireless(extract, manifest):
+    # Pin the reviewed OpenWrt database, including its CA rules. Re-audit on upgrade.
+    version = "2026.09.03-r1"
+    check("wireless-regdb - " + version in manifest.read_text().splitlines(),
+          "Review wireless-regdb version and Canadian limits")
+    db = hashlib.sha256(extract("lib/firmware/regulatory.db")).hexdigest()
+    check(db == "c682b8e0f2f61385929586409f092638ba84dd795503d220be15b5c3d16dd75d",
+          "Unreviewed regulatory.db in SquashFS")
+    hook = "etc/board.d/90-xr-country"
+    script = extract(hook)
+    check(script == (Path(__file__).resolve().parents[1]/"files"/hook).read_bytes(),
+          "Missing or overridden XR1710G country default")
+    defaults = [line.split() for line in script.decode().splitlines()
+                if line.startswith("ucidef_set_country ")]
+    check(defaults == [["ucidef_set_country", "CA"]], "Unexpected board country")
+    return {"wireless-regdb": version, "regulatory_db_sha256": db,
+            "country_default": defaults[0][1], "radio_tested": False}
+
+
 def component(fit, raw, node):
     path = "/images/" + node
     pos = int(fdt(fit, path, "data-position", "u"))
@@ -61,7 +80,8 @@ def main(tree, out):
     need = {"tailscale", "luci-app-tailscale-community", "nikki", "luci-app-nikki",
             "mihomo-meta", "kmod-nft-socket", "kmod-nft-tproxy", "kmod-dummy",
             "kmod-tun", "ip-full", "yq", "rtl826x-firmware", "kmod-mt7996e",
-            "airoha-en7581-mt7996-npu-firmware", "luci-i18n-nikki-zh-cn"}
+            "airoha-en7581-mt7996-npu-firmware", "luci-i18n-nikki-zh-cn",
+            "wireless-regdb", "wifi-scripts", "wpad-basic-mbedtls", "kmod-cfg80211", "kmod-mac80211"}
     check(need <= pkgs, "Missing packages " + str(need-pkgs))
     check(not pkgs.intersection({"mihomo-alpha","sing-box"}), "Unexpected core")
     tools = tree/"staging_dir/host/bin"
@@ -96,6 +116,7 @@ def main(tree, out):
             unsq = Path(shutil.which("unsquashfs") or "unsquashfs")
         def extract(name):
             return run(unsq,"-processors","1","-cat",tmp/"root.sqfs",name)
+        report["wireless"] = check_wireless(extract, manifest)
         info = extract("etc/xr-build").decode()
         check("openwrt="+rev in info,"Stale source identity")
         check(extract("etc/xr-build") == (tree/"files/etc/xr-build").read_bytes(),"Stale build profile")

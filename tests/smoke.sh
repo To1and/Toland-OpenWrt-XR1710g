@@ -22,12 +22,15 @@ PY
 variant=$(python3 -c 'import json;print(json.load(open("build.json"))["variant"])')
 extra=()
 if [[ "$variant" = performance ]]; then
-    extra=(usr/bin/iperf3 usr/sbin/iw usr/sbin/bridge usr/sbin/xr-netcheck usr/sbin/xr-tune bin/busybox etc/board.d/02_network)
+    extra=(usr/bin/iperf3 usr/sbin/iw usr/sbin/bridge usr/sbin/xr-netcheck usr/sbin/xr-tune bin/busybox)
 fi
 "${UNSQUASHFS:-unsquashfs}" -no-progress -no-xattrs -processors 2 -d "$q" "$tmp/root.sqfs" \
     lib usr/lib sbin/uci usr/libexec/mihomo usr/bin/yq usr/sbin/tailscaled \
-    etc/config/nikki etc/config/tailscale etc/uci-defaults/98-toland-xr "${extra[@]}" >/dev/null
+    etc sbin/wifi usr/bin/ucode usr/bin/jshn usr/share/libubox/jshn.sh \
+    usr/share/ucode usr/share/hostap/wifi-detect.uc "${extra[@]}" >/dev/null
 run_arm() { qemu-aarch64 -U LD_LIBRARY_PATH -L "$q" "$@"; }
+python3 "$script_dir/wireless.py" "$q"
+( source "$script_dir/wifi-config.sh" )
 if [[ "$variant" = performance ]]; then
 run_arm "$q"/usr/bin/iperf3 -v |sed -n '1p'
 run_arm "$q"/usr/sbin/iw --version
