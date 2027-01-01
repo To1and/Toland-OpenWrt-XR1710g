@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Measure LAN TCP goodput from a client PC to a private iperf3 endpoint."""
+"""Measure TCP goodput to a private iperf3 endpoint on a controlled test path."""
 import argparse
 from datetime import datetime, timezone
 from ipaddress import ip_address, ip_network
 import json
+import math
 from pathlib import Path
 import statistics
 import subprocess
@@ -34,9 +35,11 @@ def run_test(args, streams, reverse):
         raise RuntimeError(data["error"])
     end = data["end"]
     rx = end["sum_received"]
-    if rx["seconds"] < args.seconds * 0.8 or rx["bits_per_second"] <= 0:
+    if (not math.isfinite(rx["seconds"]) or rx["seconds"] < args.seconds * 0.8 or
+            not math.isfinite(rx["bits_per_second"]) or rx["bits_per_second"] <= 0):
         raise ValueError("Incomplete measurement")
     return {"direction":"server_to_client" if reverse else "client_to_server", "streams":streams,
+            "receiver_bps":rx["bits_per_second"],
             "receiver_gbps":round(rx["bits_per_second"]/1e9, 4),
             "retransmits":end["sum_sent"].get("retransmits"),
             "local_cpu_pct":end.get("cpu_utilization_percent",{}).get("host_total"),
@@ -47,7 +50,8 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("host", type=endpoint)
     p.add_argument("--port", type=int, default=5201)
-    p.add_argument("--path", choices=["wired", "wifi", "control"], required=True)
+    p.add_argument("--path", choices=["wired", "wifi", "routed", "control"], required=True,
+                   help="Label only. Use routed for an isolated private WAN/LAN test.")
     p.add_argument("--services", choices=["off", "on", "busy"], required=True,
                    help="Label only. This script never modifies the router.")
     p.add_argument("--seconds", type=int, default=30)
@@ -70,14 +74,17 @@ def main():
                 item["round"] = i+1
                 report["measurements"].append(item)
                 print(i+1, streams, item["direction"], item["receiver_gbps"], "Gbps", flush=True)
+    medians_bps = {}
     for direction in ["client_to_server", "server_to_client"]:
         for n in (1,8):
-            values = [r["receiver_gbps"] for r in report["measurements"]
+            values = [r["receiver_bps"] for r in report["measurements"]
                       if r["direction"] == direction and r["streams"] == n]
-            report["medians"][direction+"_"+str(n)] = statistics.median(values)
+            medians_bps[direction+"_"+str(n)] = statistics.median(values)
+    report["medians_bps"] = medians_bps
+    report["medians"] = {key: round(value/1e9, 4) for key, value in medians_bps.items()}
     if a.path == "wired" and a.repeat >= 3 and a.seconds >= 20:
         report["both_8stream_medians_at_least_9Gbps"] = all(
-            v >= 9 for k,v in report["medians"].items() if k.endswith("_8"))
+            v >= 9_000_000_000 for k,v in medians_bps.items() if k.endswith("_8"))
     with a.out.open("x", encoding="utf-8") as f:
         json.dump(report,f,indent=2)
         f.write("\n")

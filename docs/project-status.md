@@ -2,17 +2,18 @@
 
 记录日期为 2027 年 1 月 1 日（北京时间）。先读[维护约定](../AGENTS.md)，后续构建请查阅 [GitHub Actions](https://github.com/To1and/Toland-OpenWrt-XR1710g/actions/workflows/firmware.yml)。
 
-**两版候选固件已通过离线检查，尚未实机验证。** 下一步是核对待升级设备的 OpenWrt 版本、引导方案、分区、校准数据备份和恢复路径。现有 OpenWrt 能启动，仍不足以确认它与官方 UBI 布局兼容。
+**候选固件仅通过离线检查，尚未实机验证。** 目标机的系统版本、引导器、分区、校准数据及可用的救援路径均待现场确认。首次操作从[收货检查](recovery.md)开始，未满足条件前禁止刷写。
 
 ## 在新电脑上继续
 
-从仓库根目录运行以下命令。前两项仅查看代码状态，后两项使用模拟环境，无需连接路由器。
+从仓库根目录运行以下命令。前两项仅查看代码状态，后三项使用模拟环境，无需连接路由器。
 
 ```sh
 git status -sb
 git log -3 --oneline
 bash tests/preflight.sh
 bash tests/network.sh
+python3 -B -m unittest discover -s tools/tests
 ```
 
 已有 OpenWrt 且有权通过 SSH 管理时，先读[刷前检查说明](home-network.md)。通过有线 LAN 核对管理地址和 SSH 主机指纹后，可从电脑运行下列命令。将示例地址替换为当前管理地址。
@@ -53,11 +54,18 @@ ssh root@192.168.1.1 'sh -s' < tools/xr-preflight.sh
 
 首批两个原始 ZIP 和清单已存入[未发布的 Release 草稿](archive.md)，回下载逐字节核对通过。构建工作流将附件保留 14 天。两版 ZIP 的原始 SHA-256 见[校验清单](checksums/2027-01-01.sha256)。本清单采用含配置名和 OpenWrt 提交前缀的归档文件名。**两份 ZIP 内的 ITB 同名，须分目录解压。** 在 macOS 上，可在两个归档 ZIP 所在目录执行 `shasum -a 256 -c /实际仓库路径/docs/checksums/2027-01-01.sha256`。在各自解压目录执行 `shasum -a 256 -c SHA256SUMS` 检查内容。后续重构建的镜像需使用对应附件的校验清单。
 
-## 已完成的复核
+## 主线与本地复核（2027-01-01）
+
+- 官方 Git 与 GitHub 均解析到 [dc90bac4ce45](https://github.com/openwrt/openwrt/commit/dc90bac4ce4525d56c87a16a49ea81c9a59a40aa)。比首版 performance [多 26 个提交](https://github.com/openwrt/openwrt/compare/50ca576f4edb29e0f486fba7dd94db558dc13cb3...dc90bac4ce4525d56c87a16a49ea81c9a59a40aa)，未改 Airoha 平台目录和 mt76 包。新增通用 VSC73xx DSA 补丁不针对本机。dnsmasq 涉及本机名、ULA、hostsdir 和 jail，后续重点验证本地解析、IPv6 和 Nikki 接管前后行为。另有 Python 构建检查、ucode、libunwind 及其他平台变动。
+- [mt76 配方](https://github.com/openwrt/openwrt/blob/dc90bac4ce4525d56c87a16a49ea81c9a59a40aa/package/kernel/mt76/Makefile)固定 [8ff5a5a13ace](https://github.com/openwrt/mt76/commit/8ff5a5a13ace9dc7156bd53644243b30d9ef7df9)，本次对应 mt76 的 pending 分支。AN7581 + MT7996 同时打开 MT76_NPU 和 MT7996_NPU。后续按配方 SHA 检查，不能直接用 mt76 默认分支代替。
+- 在 Mac 的三份独立源码树验证 baseline 无修改，tuned 和 performance 补丁应用及重复应用拒绝。复核 [Linux 6.18.71 源包](https://github.com/openwrt/openwrt/blob/dc90bac4ce4525d56c87a16a49ea81c9a59a40aa/target/linux/generic/kernel-6.18)摘要，按 backport、pending、hack、平台次序用 GNU patch 禁用模糊匹配，分别应用 270、284、78、204 个补丁。共 836 个，存在行号偏移，未放宽上下文。PPE C 文件 SHA-256 为 `08faf919f5ecf02e302330a7edce0dc99df754d8583e1e09698c4cbb2d018fd0`，与首版 performance 一致。`tests/ppe-mtu.py` 经宿主编译器模拟通过。现有[硬件增量](../hardware/README.md)暂保留，继续关注 620 的未知速率分支和 744 无 carrier 时的重复恢复。
+- 首批 ZIP 在 macOS arm64 复核 fwtool CRC 和升级元数据、FIT 组件、DTB 四分区、PHY 5/8、SquashFS 中的 ARM64 程序与模块、NPU 符号、端口预设、Nikki 默认关闭和升级脚本。两份镜像各自的损坏副本均被 fwtool、FIT 检查拒绝。未在 Mac 上完整编译 OpenWrt 或运行 ARM64 Linux 程序，QEMU 结果取自 Linux 验证。
+- macOS 自带 Bash 3.2、BSD 工具及 Python 3.9 可运行上述模拟测试。Python 3.14 也通过 tools/tests。原生 realpath 不支持 `-m`，不要照搬 Linux 的 prepare/build 流程。iperf3 3.22.2 仅做了本机回环正反、单流与 8 流检查。[四场景计划](performance.md)已把二层、无线、三层和服务共存分开，9 Gbps 判定使用舍入前的接收端值。
+
+## 首批固件的历史复核
 
 - 核对两份原始 Actions ZIP 的 GitHub 摘要和内部共 13 项校验值，检查升级元数据、外层 CRC、FIT 内核、设备树、根文件系统。两版均仅声明支持 `gemtek,xr1710g-ubi`。另核对 performance 的无线模块架构、NPU 符号及诊断工具。
 - 在 QEMU 用户模式运行镜像内 ARM64 程序。performance 通过端口映射、Mihomo 本地 DNS 和 HTTP 直连、Nikki 重复初始化和 Tailscale 版本检查。tuned 首次 HTTP 回环测试失败，之后连续 3 次完整复测及 15 次独立回环测试通过，初次失败原因未确定。
-- 截至本轮检查，OpenWrt [dc90bac4ce45](https://github.com/openwrt/openwrt/commit/dc90bac4ce4525d56c87a16a49ea81c9a59a40aa) 比 performance 使用的提交多 26 个提交。三种配置均能应用到该源码树。已在 Linux 6.18.71 上按 OpenWrt 顺序应用 performance 的 836 个补丁，PPE 源文件摘要与 performance 构建记录一致，单、双 PPE 模拟寄存器测试通过。此项检查未构建完整新镜像。
 - [只读工具](../tools/xr-preflight.sh)和[配套测试](../tests/preflight.sh)已在主机 shell 和固件中提取的 ARM64 BusyBox ash 下通过两种正常端口布局与 12 种异常场景。网口保护测试及 iperf3 回环流程通过。
 
 ## 实机验收顺序
