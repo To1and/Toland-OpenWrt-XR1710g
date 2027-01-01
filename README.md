@@ -18,7 +18,7 @@
 
 ## 获取构建
 
-打开 [Actions](https://github.com/To1and/Toland-OpenWrt-XR1710g/actions/workflows/firmware.yml)，选择成功运行的固件附件。下载解压后执行 `sha256sum -c SHA256SUMS`，查看 `build.json` 的源码提交、硬件组合和检查结果。候选镜像仍需实机验证。
+打开 [Actions](https://github.com/To1and/Toland-OpenWrt-XR1710g/actions/workflows/firmware.yml)，选择成功运行的固件附件。下载解压后执行 `sha256sum -c SHA256SUMS`，查看 `build.json` 的源码提交、硬件组合和检查结果。候选镜像仍需实机验证。历史原始 ZIP 的归档、校验及取回方法见[固件归档](docs/archive.md)。
 
 | 参数 | 行为 |
 |---|---|
@@ -28,7 +28,7 @@
 | tuned | 使用 Wiro 620 加 Naoki 743、744 及 XR1710G 专用设备树增量 |
 | baseline | 保留相同应用和网络预设，使用官方原始驱动 |
 
-北京时间每周三、周日 03:23 检查 tuned，03:53 单独检查 performance，GitHub 可能延后执行。检测到相同主线和相同项目代码的有效固件附件时跳过构建。配置、代码或工作流变动推送到 main 时自动编译 performance，也支持手动选择配置。两种布局的附件有独立名称。构建附件保留 14 天。定时任务不会改写主分支或自动部署，连续 60 天没有仓库活动时 GitHub 可能停用计划任务。
+北京时间每周三、周日 03:23 检查 tuned，03:53 单独检查 performance，GitHub 可能延后执行。仅定时任务在检测到相同主线和相同构建输入的有效固件附件时跳过构建。配置、代码或工作流变动推送到 main 时自动编译 performance，也支持手动选择配置。两种布局的附件有独立名称。构建附件保留 14 天。定时任务不会改写主分支或自动部署，连续 60 天没有仓库活动时 GitHub 可能停用计划任务。
 
 ## 家庭网络预设
 

@@ -51,7 +51,7 @@ ssh root@192.168.1.1 'sh -s' < tools/xr-preflight.sh
 
 两版都有中文 LuCI、Nikki 1.27.0、Mihomo 1.19.35、Tailscale 1.106.7 和官方 MT7996 NPU 支持。Nikki 默认关闭。Docker 和 Samba 尚未集成。performance 新增跨 PPE 出口 MTU 修复和网络诊断工具。baseline 供后续对照。复现 performance 时使用上表对应的完整源码提交，详见构建记录。`config/openwrt.ref` 保留首轮 tuned 的基准。
 
-构建工作流将附件保留 14 天。两版 ZIP 的原始 SHA-256 见[校验清单](checksums/2027-01-01.sha256)。本清单采用含配置名和 OpenWrt 提交前缀的归档文件名。**两份 ZIP 内的 ITB 同名，须分目录解压。** 在 macOS 上，可在两个归档 ZIP 所在目录执行 `shasum -a 256 -c /实际仓库路径/docs/checksums/2027-01-01.sha256`。在各自解压目录执行 `shasum -a 256 -c SHA256SUMS` 检查内容。后续重构建的镜像需使用对应附件的校验清单。
+首批两个原始 ZIP 和清单已存入[未发布的 Release 草稿](archive.md)，回下载逐字节核对通过。构建工作流将附件保留 14 天。两版 ZIP 的原始 SHA-256 见[校验清单](checksums/2027-01-01.sha256)。本清单采用含配置名和 OpenWrt 提交前缀的归档文件名。**两份 ZIP 内的 ITB 同名，须分目录解压。** 在 macOS 上，可在两个归档 ZIP 所在目录执行 `shasum -a 256 -c /实际仓库路径/docs/checksums/2027-01-01.sha256`。在各自解压目录执行 `shasum -a 256 -c SHA256SUMS` 检查内容。后续重构建的镜像需使用对应附件的校验清单。
 
 ## 已完成的复核
 
