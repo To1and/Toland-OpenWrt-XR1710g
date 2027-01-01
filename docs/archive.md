@@ -2,16 +2,18 @@
 
 Actions 附件默认保留 14 天。每次以 API 的 `expires_at` 为准，选择首次成功、关键硬件修复、准备实测或实测通过的版本归档。保留原始 ZIP。重新编译、解压后重新打包、下载相同文件名的另一版都可能改变摘要。
 
-## 2027-01-01 首批归档
+## 2027-01-01 归档
 
-GitHub Release ID `506023770`，`draft=true`，`prerelease=true`。草稿使用 GitHub 分配的 `untagged-cf6a84324464e4034b06`，未发布、未创建 Git 标签。旧说明中的 `archive-xr1710g-20270101` 仅是拟用名称。归档锚点已从旧 `5df8993` 移到同树的 `9d8ccbb`。复现时按下表取实际运行对应的项目树，勿直接使用归档锚点或今天的 main。
+[GitHub Release 草稿](https://github.com/To1and/Toland-OpenWrt-XR1710g/releases/tag/untagged-cf6a84324464e4034b06)仅限有权限的维护者查看。ID 为 `506023770`，`draft=true`，`prerelease=true`，未发布、未创建 Git 标签。草稿使用 GitHub 分配的 `untagged-cf6a84324464e4034b06`。旧说明中的 `archive-xr1710g-20270101` 仅是拟用名称。归档锚点已从旧 `5df8993` 移到同树的 `9d8ccbb`。复现时按下表取实际运行对应的项目树。
 
 | 配置 | Run / Artifact | Actions 到期（北京时间） | 项目树 | Release Asset |
 |---|---|---|---|---|
 | tuned | [52655309758](https://github.com/To1and/Toland-OpenWrt-XR1710g/actions/runs/52655309758) / 18205675979 | 2027-01-13 10:37:39 | [9e50646](https://github.com/To1and/Toland-OpenWrt-XR1710g/tree/9e506464165de6fb5d5e71c2bbbecba9b4cbf6f6) | 981293117 |
 | performance | [53022134108](https://github.com/To1and/Toland-OpenWrt-XR1710g/actions/runs/53022134108) / 18356083239 | 2027-01-15 04:08:20 | adb43bb 对应 [0ef3bec](https://github.com/To1and/Toland-OpenWrt-XR1710g/tree/0ef3bec58c9c909e3870e4fce16ca2eaa6da13cc) | 981291952 |
+| performance | [53071230455](https://github.com/To1and/Toland-OpenWrt-XR1710g/actions/runs/53071230455) / 18378095000 | 2027-01-15 11:02:24 | 5df8993 对应 [9d8ccbb](https://github.com/To1and/Toland-OpenWrt-XR1710g/tree/9d8ccbb57a7468743550d83366a2ec55b32993ea) | 982767748 |
+| performance | [53072115184](https://github.com/To1and/Toland-OpenWrt-XR1710g/actions/runs/53072115184) / 18383150259 | 2027-01-15 13:01:22 | [9d8ccbb](https://github.com/To1and/Toland-OpenWrt-XR1710g/tree/9d8ccbb57a7468743550d83366a2ec55b32993ea) | 982767768 |
 
-[原始 ZIP 清单](checksums/2027-01-01.sha256)的 Asset ID 为 `981291733`。三项均从草稿重新下载，与原件逐字节一致。两份 ZIP 共 13 项内部摘要均匹配。ITB 的不同来源分别见 [tuned](validation.md) 与 [performance](performance-build.md)。两份 ITB 同名，只能分目录解压。
+[首批 ZIP 清单](checksums/2027-01-01.sha256)的 Asset ID 为 `981291733`，[两次 dc90bac4ce45 构建的 ZIP 清单](checksums/2027-01-01-performance-dc90bac4ce45.sha256)为 `982771244`。四份 ZIP 和两份清单均从草稿重新下载，与原件逐字节一致。包内共 27 项摘要均匹配。ITB 的不同来源分别见 [tuned](validation.md) 与 [performance](performance-build.md)。**所有 ITB 同名，务必分目录解压。** 后两次运行的 Actions 附件名和大小也相同，归档名额外带上了 Artifact ID。
 
 有草稿读取权限的维护者可在新的空目录运行以下命令。使用 `gh api` 的原始二进制响应。不要复制带签名的重定向地址。
 
@@ -19,16 +21,21 @@ GitHub Release ID `506023770`，`draft=true`，`prerelease=true`。草稿使用 
 set -eu
 repo=To1and/Toland-OpenWrt-XR1710g
 gh api "repos/$repo/releases/506023770" --jq '{draft,prerelease,target_commitish,assets:[.assets[]|{id,name,digest}]}'
-for id in 981291733 981293117 981291952; do
+for id in 981291733 981293117 981291952 982771244 982767748 982767768; do
     case "$id" in
         981291733) name=2027-01-01.sha256 ;;
         981293117) name=XR1710G-tuned-218fac3ebf7d.zip ;;
         981291952) name=XR1710G-performance-50ca576f4edb.zip ;;
+        982771244) name=2027-01-01-performance-dc90bac4ce45.sha256 ;;
+        982767748) name=XR1710G-performance-dc90bac4ce45-18378095000.zip ;;
+        982767768) name=XR1710G-performance-dc90bac4ce45-18383150259.zip ;;
     esac
     (set -C; gh api -H 'Accept: application/octet-stream' "repos/$repo/releases/assets/$id" > "$name")
 done
 echo '275f1b31d6dca7e724e882c730bb26d2daae61b8b3a80b5ffb515980c2da157e  2027-01-01.sha256' | shasum -a 256 -c -
+echo '9d69177a903d1821b6c5fbefc68f4189c11bc91eb647f3cdf3bc82210ab2d947  2027-01-01-performance-dc90bac4ce45.sha256' | shasum -a 256 -c -
 shasum -a 256 -c 2027-01-01.sha256
+shasum -a 256 -c 2027-01-01-performance-dc90bac4ce45.sha256
 ```
 
 ## 后续归档流程

@@ -10,7 +10,7 @@
 
 ## 双万兆内网 performance
 
-[首次 performance 云端和本地构建验证与校验值](docs/performance-build.md)
+[最新 performance 构建、历史验证与校验值](docs/performance-build.md)
 
 **先断开光猫和其他上联，接 LAN3 管理。新配置会把机身 WAN 改为内网，LAN4 改为上联。** 在 LuCI 或用 `xr-netcheck` 核对实际桥成员和外网接口后再接光猫。保留旧配置升级不会强制交换角色，反向切换同样要核对。刷机前阅读[接线、切换、恢复与测速说明](docs/performance.md)。
 
