@@ -10,6 +10,18 @@
 - 在 main `dc90bac4ce45` 和 locked `218fac3ebf7d` 各三份独立源码树复核公共覆盖层、硬件补丁及无线生成器。六份脚本相同。用旧版 tuned 和 performance 镜像提取的生成器、加入新脚本的临时目录和相同上游版本的 Mac 原生 jshn、ucode、UCI 模拟三频创建、已有设置保留、重建及其他机型。另检查冲突输入和错误数据库被拒绝。未访问实体设备。
 - 首次现场操作按恢复与网络清单从只读核对开始。performance 新配置仍将机身 WAN 桥入 LAN，LAN4 用作上联。
 
+## 首批带 CA 默认值的镜像
+
+项目 [2561894](https://github.com/To1and/Toland-OpenWrt-XR1710g/commit/256189463d827f0de256fdbdee8d214669423a9a)，构建输入摘要前缀 `98cd3d899ae7`，OpenWrt [dc90bac4ce45](https://github.com/openwrt/openwrt/commit/dc90bac4ce4525d56c87a16a49ea81c9a59a40aa)，Linux 6.18.71。下表只列出验证成功的附件。[原始 ZIP 校验清单](checksums/2027-01-01-ca.sha256)使用归档工具的文件名。固件保存在 Actions 和本地已核验的归档中，未发布。不同配置的 ITB 同名，须分目录解压。
+
+| 配置 | Run | Artifact | 包数 | ITB 字节数 | ITB SHA-256 |
+|---|---|---|---:|---:|---|
+| baseline | [53117091743](https://github.com/To1and/Toland-OpenWrt-XR1710g/actions/runs/53117091743) | [18396483395](https://github.com/To1and/Toland-OpenWrt-XR1710g/actions/runs/53117091743/artifacts/18396483395) | 179 | 47,264,011 | `69d4227c69b1adcf4541c5b6de58024bda0119ad6f2c53e3544816357ed314a6` |
+| performance | [53117051681](https://github.com/To1and/Toland-OpenWrt-XR1710g/actions/runs/53117051681) | [18397800804](https://github.com/To1and/Toland-OpenWrt-XR1710g/actions/runs/53117051681/artifacts/18397800804) | 181 | 47,329,547 | `f5422c70d2239d51cb788adb6bbb93e16f41bb7689bd2065b55ea0cc711e68c4` |
+
+- [tuned 第一次运行](https://github.com/To1and/Toland-OpenWrt-XR1710g/actions/runs/53117087474/attempts/1)的镜像检查、三频生成、保留配置和 Fake-IP DNS 均通过，随后 Mihomo HTTP 回环报 `Loopback proxy failed`。日志无法区分状态码和响应体不匹配，原因未定。该次仅产生诊断附件。保留测试标准，仅重试失败作业。
+- 上表各版通过 Linux 构建和 QEMU 用户态测试。Mac 下载原始 ZIP，独立核对 GitHub 摘要、内部清单、feeds、升级元数据、FIT、DTB、端口及损坏拒绝。在 SquashFS 中核实 CA 脚本和无线模块，解码的 7 条 CA 规则与[独立重建的监管库](wireless.md)一致。另见 [performance 修改前后对照](performance-build.md)。尚未进行实机射频、启动或吞吐验收。
+
 ## CA 预设之前的历史候选
 
 - performance，OpenWrt `dc90bac4ce45`，Linux 6.18.71，181 个包。署名修复前的 [53071230455](https://github.com/To1and/Toland-OpenWrt-XR1710g/actions/runs/53071230455) 与修复后的 [53072115184](https://github.com/To1and/Toland-OpenWrt-XR1710g/actions/runs/53072115184) 都已成功。两次的项目文件树、上游、feeds、内核、DTB 和包清单相同，根文件系统有 4 项文件内容不同。见[构建与差异复核](performance-build.md)。

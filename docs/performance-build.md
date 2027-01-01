@@ -2,7 +2,11 @@
 
 2027-01-01（北京时间）。构建为实验镜像，未在真实路由器上启动或测量吞吐。首次刷入前先拔掉光猫，电脑接 LAN3，详见[接线和验收](performance.md)。
 
-自项目 `2561894` 起新增[三频 CA 默认值和镜像验证](wireless.md)。新构建见[交接记录](project-status.md)。下列历史镜像没有项目级国家预设。
+## 三频 CA 默认值的首次 performance 构建
+
+[运行 53117051681](https://github.com/To1and/Toland-OpenWrt-XR1710g/actions/runs/53117051681) 使用项目 `2561894`，通过[无线默认值测试](wireless.md)、PPE 模拟、ARM64 用户态测试和损坏镜像拒绝测试。附件与 ITB 摘要见[交接记录](project-status.md)。新配置仍为 LAN4 上联。下方更早的镜像没有项目级国家预设。
+
+与同一 OpenWrt 提交的历史运行 `53072115184` 比较，内核、DTB、181 个软件包及版本和 feeds 清单逐字节相同。比较解包后的普通文件内容与符号链接目标，1,230 项增至 1,231 项，唯一新增项为 `etc/board.d/90-xr-country`。其余差异仅见于 APK 公钥、安装数据库、scripts.tar.gz 和 Mihomo。忽略归档成员名中的包校验字段后，364 份 APK 脚本内容一致。Mihomo 有 65 个字节不同，集中在 GNU 与 Go 构建标识和内嵌时间。无线生成器、wpad、regulatory.db、mt76 和 mt7996e 模块均未变动。
 
 ## CA 预设前 dc90bac4ce45 的两次完整构建
 

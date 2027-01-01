@@ -53,6 +53,47 @@
 - [smoke.sh](../tests/smoke.sh) 在隔离 Linux 工作区提取镜像。检查启动顺序、生成入口和冲突，再运行 [wifi-config.sh](../tests/wifi-config.sh)。用宿主 Bash 和镜像函数，QEMU 运行镜像里的 jshn、ucode 和 UCI。用临时板级数据、三 radio 的单 PHY 和模拟 sysfs 替代硬件输入，重定向配置路径。比较全新配置、较早输入、清空后重建、手动改值及缺少 country 的保留配置，并检查其他机型无改动。未启动目标内核或实际执行恢复出厂。历史镜像应使用对应项目版本的验证脚本。
 - 更新 OpenWrt、内核、backports、mt76、wpad、wifi-scripts、LuCI 或无线固件时，复查 preinit、board.d 顺序、provision、radio 识别、UCI 别名、hostapd、监管回调、信道/功率表、MLO 与 DFS。分别比较 main 和 locked。在干净树复核每个变体，检查最终镜像，不能只更新摘要让测试通过。
 
+### 直接复核候选 ITB
+
+在[核对来源和 ZIP 摘要](archive.md)后，将每个附件解压到独立目录。在该目录中运行下列命令，需 Python 3 和支持 `-offset` 的 unsquashfs。直接读取 FIT 中的 SquashFS，无需挂载、执行固件或连接设备。适用于本次 RGDB v20 格式，升级格式时先对照新版本的 db2fw.py。
+
+```sh
+shasum -a 256 -c SHA256SUMS && python3 - <<'PY'
+import hashlib, json, struct, subprocess
+from pathlib import Path
+
+build = json.loads(Path("build.json").read_text())
+root, = (v for k, v in build["components"].items() if k.startswith("rootfs"))
+def read(name):
+    return subprocess.check_output(["unsquashfs", "-offset", str(root["offset"]),
+                                    "-cat", build["file"], name])
+
+print(read("etc/board.d/90-xr-country").decode())
+db = read("lib/firmware/regulatory.db")
+digest = hashlib.sha256(db).hexdigest()
+print("regulatory.db SHA-256", digest)
+if digest != build["wireless"]["regulatory_db_sha256"] or db[:8] != b"RGDB\0\0\0\x14":
+    raise SystemExit("Check database hash or format")
+for i in range(8, len(db), 4):
+    code, ptr = struct.unpack_from(">2sH", db, i)
+    if not ptr:
+        raise SystemExit("CA missing")
+    if code == b"CA":
+        break
+size, count, dfs = struct.unpack_from("BBB", db, 4 * ptr)
+if (size, count, dfs) != (3, 7, 1):
+    raise SystemExit("Review CA collection and DFS region")
+print("CA DFS-FCC | MHz | max BW (MHz) | EIRP (dBm) | flags")
+for rule in struct.unpack_from(">7H", db, 4 * ptr + 4):
+    length, flags, power, low, high, width = struct.unpack_from(">BBHIII", db, 4 * rule)
+    if length != 16:
+        raise SystemExit("Review extended rule")
+    print(f"{low/1000:g}-{high/1000:g} {width/1000:g} {power/100:.2f} 0x{flags:02x}")
+PY
+```
+
+将 SHA-256 与上文独立重建值比对，逐行核对表格。标志按位组合，`0x01` 为 NO-OFDM，`0x02` 为 NO-OUTDOOR，`0x04` 为 DFS，`0x08` 为 NO-IR，`0x10` 为 AUTO-BW。
+
 ## 实机验收（待到货并授权）
 
 核实资产、系统、固件来源及有线管理路径后，在本机终端做只读检查。完整的 `uci show wireless`、接口信息和日志可能含密码、地址或设备标识，禁止直接上传。优先过滤输出。
