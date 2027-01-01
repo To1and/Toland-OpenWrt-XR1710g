@@ -17,9 +17,11 @@
 | 配置 | Run | Artifact | 包数 | ITB 字节数 | ITB SHA-256 |
 |---|---|---|---:|---:|---|
 | baseline | [53117091743](https://github.com/To1and/Toland-OpenWrt-XR1710g/actions/runs/53117091743) | [18396483395](https://github.com/To1and/Toland-OpenWrt-XR1710g/actions/runs/53117091743/artifacts/18396483395) | 179 | 47,264,011 | `69d4227c69b1adcf4541c5b6de58024bda0119ad6f2c53e3544816357ed314a6` |
+| tuned | [53117087474 第 2 次](https://github.com/To1and/Toland-OpenWrt-XR1710g/actions/runs/53117087474/attempts/2) | [18400017999](https://github.com/To1and/Toland-OpenWrt-XR1710g/actions/runs/53117087474/artifacts/18400017999) | 179 | 47,268,107 | `7f50e2dd676afc06314224a767b1a8ad070a2200e6195760bb5893bd7387e479` |
 | performance | [53117051681](https://github.com/To1and/Toland-OpenWrt-XR1710g/actions/runs/53117051681) | [18397800804](https://github.com/To1and/Toland-OpenWrt-XR1710g/actions/runs/53117051681/artifacts/18397800804) | 181 | 47,329,547 | `f5422c70d2239d51cb788adb6bbb93e16f41bb7689bd2065b55ea0cc711e68c4` |
 
-- [tuned 第一次运行](https://github.com/To1and/Toland-OpenWrt-XR1710g/actions/runs/53117087474/attempts/1)的镜像检查、三频生成、保留配置和 Fake-IP DNS 均通过，随后 Mihomo HTTP 回环报 `Loopback proxy failed`。日志无法区分状态码和响应体不匹配，原因未定。该次仅产生诊断附件。保留测试标准，仅重试失败作业。
+- [tuned 第一次运行](https://github.com/To1and/Toland-OpenWrt-XR1710g/actions/runs/53117087474/attempts/1)的镜像检查、三频生成、保留配置和 Fake-IP DNS 均通过，随后 Mihomo HTTP 回环报 `Loopback proxy failed`。日志无法区分状态码和响应体不匹配，原因未定。该次仅产生诊断附件。仅重试失败作业，同一项目和上游版本在未改测试的情况下完整通过，包括 HTTP DIRECT。若复现，需先记录脱敏状态码和返回长度再定位。
+- 三份最终 SquashFS 中逐字节对照了 19 项，全部一致。包括板级默认值、启动和热插拔入口、无线生成器、hostapd 配置、wpad、regulatory.db、cfg80211、mac80211、mt76、mt7996e 及原有 98-toland-xr。baseline 与 tuned 的 179 包清单也相同，均使用机身 WAN 上联。performance 保留原有端口和诊断工具差异。
 - 上表各版通过 Linux 构建和 QEMU 用户态测试。Mac 下载原始 ZIP，独立核对 GitHub 摘要、内部清单、feeds、升级元数据、FIT、DTB、端口及损坏拒绝。在 SquashFS 中核实 CA 脚本和无线模块，解码的 7 条 CA 规则与[独立重建的监管库](wireless.md)一致。另见 [performance 修改前后对照](performance-build.md)。尚未进行实机射频、启动或吞吐验收。
 
 ## CA 预设之前的历史候选
