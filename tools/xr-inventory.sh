@@ -21,13 +21,24 @@ fi
 printf 'board=%s\n' "$target"
 case "$(first_string "$dt/model" 2>/dev/null)" in
     'Gemtek XR1710G (UBI)') echo 'model=Gemtek XR1710G (UBI)' ;;
+    'Gemtek XR1710G') echo 'model=Gemtek XR1710G' ;;
     *) echo 'model=unconfirmed' ;;
 esac
+# This is a reported version, not proof of the installed loader or a recovery path.
+if [ -r "$dt/chosen/u-boot,version" ]; then
+    first_string "$dt/chosen/u-boot,version" | awk -F- '
+    NF == 5 && $1 == "XR1710G" && $2 ~ /^20[0-9][0-9]$/ &&
+    $3 ~ /^[0-9][0-9]?$/ && $4 ~ /^[0-9][0-9]?$/ &&
+    length($5) == 13 && $5 ~ /^g[0-9a-f]+$/ {print "reported_uboot=" $0}'
+fi
 # Print only recognized release fields. Do not source arbitrary shell or dump ubus.
 release="$root/etc/openwrt_release"
 if [ -r "$release" ]; then
     awk -F"'" '
     $1=="DISTRIB_ID=" && $2 ~ /^(OpenWrt|ImmortalWrt|iStoreOS)$/ {print "distribution=" $2}
+    $1=="DISTRIB_ID=" && $2=="ImmortalWrt naoki66 XR1710G" {naoki=1; print "distribution=" $2}
+    naoki && $1=="DISTRIB_RELEASE=" && length($2)==17 &&
+        $2 ~ /^20[0-9]+-[0-9a-f]+$/ && index($2,"-")==9 {print "release=" $2}
     $1=="DISTRIB_RELEASE=" && $2 ~ /^(SNAPSHOT|[0-9]+\.[0-9]+(\.[0-9]+)?(-rc[0-9]+|-SNAPSHOT)?)$/ {print "release=" $2}
     $1=="DISTRIB_REVISION=" && $2 ~ /^r[0-9]+-[0-9a-f]+$/ {print "revision=" $2}
     $1=="DISTRIB_TARGET=" && $2=="airoha/an7581" {print "target=" $2}
@@ -50,9 +61,10 @@ for part in "$root"/sys/class/mtd/mtd[0-9]*; do
     case "$id" in ''|*[!0-9]*) continue ;; esac
     name=$(read_attr "$part/name")
     case "$name" in vendor|chainloader|ubi|reserved_bmt) ;; *) name=other ;; esac
-    printf 'mtd%s %s offset=%s size=%s erase=%s bad_blocks=%s ecc_failures=%s\n' \
+    printf 'mtd%s %s offset=%s size=%s erase=%s bad_blocks=%s ecc_failures=%s corrected_bits=%s\n' \
         "$id" "$name" "$(number "$part/offset")" "$(number "$part/size")" \
-        "$(number "$part/erasesize")" "$(number "$part/bad_blocks")" "$(number "$part/ecc_failures")"
+        "$(number "$part/erasesize")" "$(number "$part/bad_blocks")" "$(number "$part/ecc_failures")" \
+        "$(number "$part/corrected_bits")"
     [ "$name" = ubi ] && [ -r "$disk" ] || continue
     for vol in "$part"/of_node/volumes/*; do
         [ -r "$vol/volname" ] && [ "$(first_string "$vol/volname")" = fit ] || continue
@@ -95,8 +107,12 @@ done
 for module in airoha_eth airoha_npu mt76 mt7996e realtek fitblk; do
     printf 'sys_module_%s=%s\n' "$module" "$(present "$root/sys/module/$module")"
 done
-for script in platform.sh fit.sh nand.sh; do
-    file="$root/lib/upgrade/$script"
+for script in platform.sh fit.sh nand.sh fwtool.sh sysupgrade validate_firmware_image; do
+    case "$script" in
+        sysupgrade) file="$root/sbin/$script" ;;
+        validate_firmware_image) file="$root/usr/libexec/$script" ;;
+        *) file="$root/lib/upgrade/$script" ;;
+    esac
     [ -r "$file" ] || continue
     sha256sum "$file" 2>/dev/null | awk -v file="$script" 'length($1)==64 && $1 ~ /^[0-9a-f]+$/ {print "sha256_" file "=" $1}'
 done

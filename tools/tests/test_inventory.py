@@ -95,6 +95,38 @@ touch unexpected
         self.write("fixture/proc/device-tree/chosen/rootdisk", b"")
         self.assertIn("rootdisk_ubi_fit_matches=0", self.collect())
 
+    def test_community_image_metadata(self):
+        self.write("fixture/proc/device-tree/model", b"Gemtek XR1710G\0")
+        self.write("fixture/proc/device-tree/chosen/u-boot,version",
+                   b"XR1710G-2026-9-2-gf39d75bc85dc\0private-value")
+        self.write("fixture/etc/openwrt_release",
+                   "DISTRIB_ID='ImmortalWrt naoki66 XR1710G'\nDISTRIB_RELEASE='20260923-ba2d9bc4'\n")
+        self.write("fixture/sys/class/mtd/mtd3/corrected_bits", "2\n")
+        scripts = ("sbin/sysupgrade", "usr/libexec/validate_firmware_image", "lib/upgrade/fwtool.sh")
+        for script in scripts:
+            self.write("fixture/" + script, "touch unexpected")
+        result = self.collect()
+        for line in ("model=Gemtek XR1710G", "distribution=ImmortalWrt naoki66 XR1710G",
+                     "release=20260923-ba2d9bc4", "reported_uboot=XR1710G-2026-9-2-gf39d75bc85dc"):
+            self.assertIn(line, result.splitlines())
+        self.assertIn("corrected_bits=2", result)
+        for script in scripts:
+            self.assertIn("sha256_" + Path(script).name + "=" +
+                          hashlib.sha256(b"touch unexpected").hexdigest(), result)
+
+    def test_unrecognized_metadata_is_not_echoed(self):
+        self.write("fixture/proc/device-tree/model", b"Gemtek XR1710G private-value\0")
+        self.write("fixture/proc/device-tree/chosen/u-boot,version",
+                   b"XR1710G-2026-9-2-gf39d75bc85dc-private-value\0")
+        self.write("fixture/etc/openwrt_release",
+                   "DISTRIB_ID='ImmortalWrt naoki66 XR1710G'\nDISTRIB_RELEASE='20260923-private-value'\n")
+        self.write("fixture/sys/class/mtd/mtd3/corrected_bits", "private-value")
+        result = self.collect()
+        self.assertIn("model=unconfirmed", result)
+        self.assertNotIn("reported_uboot=", result)
+        self.assertNotIn("release=", result)
+        self.assertIn("corrected_bits=?", result)
+
     def test_other_board(self):
         self.write("fixture/proc/device-tree/compatible", b"private-value\0gemtek,xr1710g-ubi\0")
         self.assertNotIn("configured_", self.collect(1))
