@@ -94,7 +94,9 @@ PY
 
 将 SHA-256 与上文独立重建值比对，逐行核对表格。标志按位组合，`0x01` 为 NO-OFDM，`0x02` 为 NO-OUTDOOR，`0x04` 为 DFS，`0x08` 为 NO-IR，`0x10` 为 AUTO-BW。
 
-## 实机验收（待到货并授权）
+## 实机验收
+
+2027-01-02 [performance 首次全新启动](project-status.md#2027-01-02-performance-首次实机启动)时，未修改无线配置。radio0、radio1、radio2 分别对应 2.4、5、6 GHz，均生成 CA。内核报告 CA / DFS-FCC，`90-xr-country` 与仓库文件相同，设备内 `regulatory.db` 的 SHA-256 与上文重建值一致。一个 phy0 在三个频段均报告 EHT AP 能力。三个 wifi-iface 的 disabled 均为 1，wifi-device 层未设置 disabled，`iw dev` 没有运行接口。这里确认了默认生成和驱动声明，未测试发射、关联、DFS、宽信道、MLO 或吞吐。
 
 核实资产、系统、固件来源及有线管理路径后，在本机终端做只读检查。完整的 `uci show wireless`、接口信息和日志可能含密码、地址或设备标识，禁止直接上传。优先过滤输出。
 

@@ -2,12 +2,21 @@
 
 更新于 2027 年 1 月 2 日（北京时间）。先读[维护约定](../AGENTS.md)，后续构建请查阅 [GitHub Actions](https://github.com/To1and/Toland-OpenWrt-XR1710g/actions/workflows/firmware.yml)。
 
-**到货系统已完成本机逻辑备份和指定 performance 的实机兼容性检查。尚未刷写项目固件。** 继续操作前查阅[恢复清单](recovery.md)，仍缺独立介质副本和实际恢复验证。
+**一台 XR1710G 已全新刷入 performance 并正常启动。上联保持隔离，无线未启用。** 目前仅验证了有线管理、启动和运行配置。接入前核对下方端口与地址警告。仍缺独立介质副本和[实际恢复验证](recovery.md)。
+
+## 2027-01-02 performance 首次实机启动
+
+- 使用下表 [performance 附件 18397800804](#首批带-ca-默认值的镜像)，项目 `2561894`，构建输入摘要前缀 `98cd3d899ae7`。从到货系统经 LAN3 升级，仅此端口有载波。复核离线归档、FIT 的 6 项内部校验、分区、内存文件的字节数及 SHA-256，`sysupgrade -n -T` 返回 0。经授权执行一次 `sysupgrade -n`，未导入旧配置，未使用强制参数。
+- 旧会话在提示开始升级后报告 ubus 连接失败，不能据此判断结果或重复刷写。随后链路重协商，启动 ID 和主机密钥改变。隔离网线上的链路本地地址及物理地址与刷前记录相符。新系统为 OpenWrt SNAPSHOT `r0-dc90bac`、Linux 6.18.71，机型、SquashFS、overlay、四项 FIT 启动标志和预检均通过。回读 fit 卷前 47,329,547 字节，SHA-256 与下表 ITB 完全一致。卷报告 47,362,048 字节，不将尾部空间计入 ITB。
+- 两个环境卷和 factory 的逻辑内容摘要与刷前相同。未见卷损坏、更新中标志或不可纠正 ECC 错误，仍有三条 factory 设备链接警告。此前的 chainloader 纠错记录不能用本次启动的零计数抵消。未验证回退或冷启动。
+- 原配置已清空。按授权单独初始化管理员密码、主机名和 LAN 地址，核对新密钥后更新 Mac 上对应的 SSH 记录。空密码 SSH 被拒绝，设置的新密码登录成功，LuCI 返回登录表单。临时管理工具完成登录与退出，网卡恢复停用。旧固件的网页用户名定制未迁移。
+- `xr-netcheck` 和预检均确认 performance 布局，WAN/WAN6 指向 LAN4，机身 WAN、LAN2、LAN3 属于 br-lan。LAN3 协商 1000 Mbps。fw4 中 WAN 区含 wan、wan6，输入 REJECT，转发 DROP。**LAN4 与 br-lan 的运行 MAC 相同**，见[端口核查](performance.md#先确认实际端口)。未接光猫或修改 MAC。防火墙实际隔离、地址租约和上网能力待测。
+- [无线核查](wireless.md#实机验收)确认新生成的三频 CA、内核 DFS-FCC 及监管库摘要。NPU 日志报告固件 0.1111，Nikki 默认关闭。未验证实际硬件卸载、射频、双万兆、代理或 Tailscale 业务。
 
 ## 2027-01-02 恢复准备
 
 - [备份和候选核查](recovery.md#2027-01-02-本机备份及兼容性检查)覆盖原系统 FIT、引导槽、环境双卷、vendor、factory 和两次配置快照。与公开发布件及引导器源码交叉比对，原 FIT 和引导槽内容匹配，factory 与本机 vendor 推导结果一致。chainloader 读取期间有 2 个已纠正位，未见不可纠正错误。环境双卷未见有效持久设置。须跟踪 ECC 和 NVMEM 警告。
-- 下表 performance 附件 `18397800804` 的 ITB 在到货系统内存中通过 `sysupgrade -T`，退出码 0。到货系统不做上游完整的 XR1710G FIT 检查，已另行检查内部哈希、设备树和分区。结果不能外推至其他构建或真实升级。
+- 刷写前，下表 performance 附件 `18397800804` 的 ITB 在到货系统内存中通过 `sysupgrade -T`，退出码 0。到货系统不做上游完整的 XR1710G FIT 检查，已另行检查内部哈希、设备树和分区。兼容性检查本身不能证明能启动。
 - [临时管理工具](recovery.md#mac-临时直连)适用于隔离 LAN3 和停用的 Mac USB 网卡。扩展采集现识别该机的 model、发行版与引导版本，另报 corrected_bits 及六份升级相关文件的摘要。设备私有参数和备份留在本地。
 - [救援入口演练](recovery.md#此版本的-http-救援边界)未读到页面。已确认原系统正常运行，固定 SSH 指纹匹配，factory 和两个环境卷与演练前备份一致，三频 CA 且均停用。不得将灯态或原系统可用记作救援成功。临时管理命令已在 Mac 验证 SSH 成功和超时两种退出路径，均自动移除临时地址。
 
@@ -36,7 +45,7 @@
 
 - [tuned 第一次运行](https://github.com/To1and/Toland-OpenWrt-XR1710g/actions/runs/53117087474/attempts/1)的镜像检查、三频生成、保留配置和 Fake-IP DNS 均通过，随后 Mihomo HTTP 回环报 `Loopback proxy failed`。日志无法区分状态码和响应体不匹配，原因未定。该次仅产生诊断附件。仅重试失败作业，同一项目和上游版本在未改测试的情况下完整通过，包括 HTTP DIRECT。若复现，需先记录脱敏状态码和返回长度再定位。
 - 三份最终 SquashFS 中逐字节对照了 19 项，全部一致。包括板级默认值、启动和热插拔入口、无线生成器、hostapd 配置、wpad、regulatory.db、cfg80211、mac80211、mt76、mt7996e 及原有 98-toland-xr。baseline 与 tuned 的 179 包清单也相同，均使用机身 WAN 上联。performance 保留原有端口和诊断工具差异。
-- 上表各版通过 Linux 构建和 QEMU 用户态测试。Mac 下载原始 ZIP，独立核对 GitHub 摘要、内部清单、feeds、升级元数据、FIT、DTB、端口及损坏拒绝。在 SquashFS 中核实 CA 脚本和无线模块，解码的 7 条 CA 规则与[独立重建的监管库](wireless.md)一致。另见 [performance 修改前后对照](performance-build.md)。尚未进行实机射频、启动或吞吐验收。
+- 上表各版通过 Linux 构建和 QEMU 用户态测试。Mac 下载原始 ZIP，独立核对 GitHub 摘要、内部清单、feeds、升级元数据、FIT、DTB、端口及损坏拒绝。在 SquashFS 中核实 CA 脚本和无线模块，解码的 7 条 CA 规则与[独立重建的监管库](wireless.md)一致。另见 [performance 修改前后对照](performance-build.md)。仅上表 performance 在本机验证了启动，三版均未完成实机射频或吞吐验收。
 
 ## CA 预设之前的历史候选
 

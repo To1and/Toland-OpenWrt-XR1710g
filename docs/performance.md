@@ -13,6 +13,8 @@
 
 新布局用一个千兆口承接 100 Mbps 宽带，两个万兆口都在 br-lan。物理口名仍为 wan、lan2、lan3、lan4。逻辑接口 wan 和 wan6 的上联网卡随新配置生成。更换上联网卡后可能需要更新光猫或运营商的 MAC 绑定，PPPoE 用户还需要在 LuCI 配置拨号。
 
+2027-01-02 [首次实机启动](project-status.md#2027-01-02-performance-首次实机启动)时，LAN3 千兆管理和上表 performance 桥成员均已确认。断开上联时，LAN4 与 br-lan 使用相同的运行 MAC，机身 WAN 的地址不同。`xr-netcheck` 据此提示核对绑定。LAN4 未加入内网桥，地址相同本身不能证明二层串接或 DHCP 失败。保留默认值，接入前核对光猫或运营商的绑定条件，接入后分别验收 WAN/WAN6 租约和跨区隔离。不要直接克隆地址或改写 factory。
+
 **保留旧配置升级或降回旧版本时，不会自动改写原来的网络配置。** 请先登录 LuCI，查看「网络 → 设备 → br-lan」及 WAN/WAN6 的设备。再用 SSH 运行 `xr-netcheck`，它同时查看实际桥成员与 WAN 设备。
 
 - `live_layout=performance` 对应新布局。确认 WAN6 使用 LAN4 或跟随 WAN，防火墙 WAN 区绑定逻辑外网接口后，才接光猫到 LAN4。

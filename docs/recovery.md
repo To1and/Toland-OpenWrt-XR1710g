@@ -1,6 +1,6 @@
 # XR1710G 收货检查、备份与恢复
 
-**已核对一台到货设备及指定 performance 镜像，尚未验证刷写或回退。** 以下基准来自 OpenWrt [机型支持提交](https://github.com/openwrt/openwrt/commit/980a7404d781222674d475d06ff44201760701ff) 和 [dc90bac4ce45](https://github.com/openwrt/openwrt/tree/dc90bac4ce4525d56c87a16a49ea81c9a59a40aa)。每台设备都要重新确认当前系统及引导器。若到货仍是运营商系统，停止在机型核对阶段，本项目未提供初刷包。
+**一台到货设备已经通过常规系统升级启动指定 performance 镜像，尚未验证救援写入或回退。** 以下基准来自 OpenWrt [机型支持提交](https://github.com/openwrt/openwrt/commit/980a7404d781222674d475d06ff44201760701ff) 和 [dc90bac4ce45](https://github.com/openwrt/openwrt/tree/dc90bac4ce4525d56c87a16a49ea81c9a59a40aa)。每台设备都要重新确认当前系统及引导器。若到货仍是运营商系统，停止在机型核对阶段，本项目未提供初刷包。
 
 ## 1. 隔离与只读核对
 
@@ -66,7 +66,7 @@ ssh -o StrictHostKeyChecking=yes "$XR_HOST" 'sh -s' < tools/xr-inventory.sh
 - 两个环境卷开头各 0x4000 字节全为 0xff，不能指望有可用的持久环境副本。[编译默认值](https://github.com/naoki66/XR1710G-http-uboot/blob/f39d75bc85dc6b090c86332828758326b24716bd/board/airoha/an7581/xr1710g.env)尝试从 fit 的 config-1 启动，命令失败后尝试 HTTP 救援。内核启动后卡住未必会返回到这个分支。
 - 按[引导器实现](https://github.com/naoki66/XR1710G-http-uboot/blob/f39d75bc85dc6b090c86332828758326b24716bd/board/airoha/an7581/an7581_rfb.c#L445-L520)离线从本机 vendor 的 DSD、EEPROM、两处地址和填充数据重建预期内容，24,582 字节与 factory 备份完全一致。[启动顺序](https://github.com/naoki66/XR1710G-http-uboot/blob/f39d75bc85dc6b090c86332828758326b24716bd/board/airoha/an7581/an7581_rfb.c#L653-L709)中同步 factory 先于按键判断。源数据可读但目标读取失败或内容不同时可能自动写卷。即使只看救援页也不能承诺启动时零写入。
 - 原 fit 与[到货系统公开发布件](https://github.com/naoki66/ImmortalWrt-for-Gemtek-brightspeed/releases/tag/20260923-ba2d9bc4) 583641094 相同，55,787,837 字节，SHA-256 为 `22e65c28c18d103d649f9896e36b0227f0fefa87fdf33c30f384bffa14c58410`。核对原 FIT、官方 initramfs 及[三个 CA 候选](project-status.md#首批带-ca-默认值的镜像)的内部哈希、config-1 关联的设备树和四个分区的 label、reg。部分树将末段节点命名为 reserved_bmt@1be00000，分区范围一致。
-- 仅对 performance 附件 `18397800804` 做过一次实机兼容性检查。ITB 临时放在内存文件系统，核对 47,329,547 字节及[完整 SHA-256](project-status.md#首批带-ca-默认值的镜像)。机型匹配，compat_version 为 1.0，到货系统 `sysupgrade -T` 返回 0，临时目录已移除。未见 ucert 字段，检查不证明签名、升级后启动或回退能力。未执行安装。
+- 实机仅检查了 performance 附件 `18397800804`。ITB 临时放在内存文件系统，核对 47,329,547 字节及[完整 SHA-256](project-status.md#首批带-ca-默认值的镜像)。机型匹配，compat_version 为 1.0，到货系统 `sysupgrade -T` 返回 0，临时目录已移除。未见 ucert 字段，检查不证明签名、升级后启动或回退能力。后续获得单独授权，按实际安装参数重新检查并[完成升级](project-status.md#2027-01-02-performance-首次实机启动)。
 
 ### 此版本的 HTTP 救援边界
 
@@ -97,5 +97,7 @@ ssh -o StrictHostKeyChecking=yes "$XR_HOST" 'sh -s' < tools/xr-inventory.sh
 - 这是备选的内存救援系统。它与 chainloader、日常 sysupgrade 及本项目的 ITB 用途不同。尚未证明目标机能加载，不能代替原系统备份。勿把下载目录中的其他同名固件当作定制包。
 
 ## 4. 条件满足后的维护窗口
+
+全新配置会重建 SSH 主机密钥。[默认 LAN 地址](https://github.com/openwrt/openwrt/blob/dc90bac4ce4525d56c87a16a49ea81c9a59a40aa/package/base-files/files/bin/config_generate#L172)可能与电脑现用网关重叠。此次刷前先通过隔离有线接口验证带接口作用域的 IPv6 链路本地地址与已固定的 SSH 密钥相符。刷后对照同一物理链路、邻居地址、机型、版本和 FIT 内容，再核对新管理 IPv4 下的 SSH 密钥，仅更新该设备的主机记录。不能直接删除整份 known_hosts 或关闭主机密钥检查。此次 LAN 配置使用带前缀长度的 ipaddr 列表，调整时保留列表格式。
 
 取得明确升级授权后再安排现场操作。保持可靠供电和独立有线管理，不依靠待切换的 Wi-Fi 或代理。跨发行版或切换端口时优先评估全新配置并选择性迁移，避免盲目恢复旧网络和防火墙。先验收本地管理与分区、校准和无线，再核实 WAN、WAN6、桥和隔离，最后按[性能计划](performance.md)接线。出现启动异常、校准丢失、持续 ECC 异常或上联进入内网时先隔离上联，保留现场信息，按已验证的对应救援路径评估回退。不得以强制升级或重新格式化替代排障。
