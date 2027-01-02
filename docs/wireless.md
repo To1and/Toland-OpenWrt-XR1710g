@@ -135,7 +135,7 @@ PY
 
 2027-01-02 [停用光猫 WLAN 后](project-status.md#2027-01-02-停用上游无线)，2.4 GHz 有一台、5 GHz 有三台终端通过认证且启用了管理帧保护。6 GHz 接入点仍为 ENABLED，主信道 113，带宽 80 MHz。现场管理电脑的 CoreWLAN `supportedWLANChannels()` 两次只列出 2.4 和 5 GHz，`countryCode()` 未返回值。该结果反映当时系统接口提供的信道列表，无法推断终端硬件上限、实际国家代码或手机的选频原因。
 
-先核对终端型号、实际使用地的频段支持和该网络的 [Wi-Fi 6E 模式](https://support.apple.com/zh-cn/102285)。信道 113 不在 [6 GHz 首选扫描信道（PSC）列表](https://www.cisco.com/c/en/us/support/docs/wireless/catalyst-9166-series-access-points/220526-configure-and-verify-wi-fi-6e-band-opera.html)中，客户端也可能通过低频段的精简邻居报告（RNR）发现该接入点。尚无空口证据判断发现过程。只有在确认终端支持、当地允许且获准进行无线变更时，才考虑固定带宽对比同一 80 MHz 信道块中的 PSC 117 和原主信道，记录关联及回退结果。此次未修改信道、带宽或监管域。
+先核对终端型号、实际使用地的频段支持和该网络的 [Wi-Fi 6E 模式](https://support.apple.com/zh-cn/102285)。[Apple 终端可通过低频段信标中的精简邻居报告（RNR）发现 6 GHz 接入点](https://support.apple.com/zh-cn/guide/deployment/dep98f116c0f/web)，也会扫描[首选扫描信道（PSC）](https://www.cisco.com/c/en/us/support/docs/wireless/catalyst-9166-series-access-points/220526-configure-and-verify-wi-fi-6e-band-opera.html)。只有在确认终端允许使用目标信道、部署合规且获准变更无线时，才考虑在同一 80 MHz 信道块内对比原主信道和 PSC。例如主信道 113 对比 117，主信道 1 对比 5。先核对当前频率与带宽，避免沿用自动选信道的旧结果。
 
 ### 在 Mac 上只读核对频段
 
@@ -149,6 +149,18 @@ swift tools/xr-mac-wifi.swift
 - 带有 `channel` 和 `width_MHz` 的行表示当前链路。下方按频段分别列出系统报告的信道，按信道号去重。信道列表整体不可用时返回 `supported_channels=unknown`，退出码为 2。能读取列表但 6 GHz 数量为零时，先查终端状态，不能由此断言硬件不支持。
 - 2027-01-02 复查看到接入点为 CA，Mac 的驱动报告 CN，CoreWLAN 国家码为空。Mac 的 2.4、5、6 GHz 信道数分别为 13、13、0。其[网络和无线定位服务](https://support.apple.com/zh-cn/102766)已开启。Mac 和手机均使用 5 GHz EHT。6 GHz 的驱动发射时间计数持续增长，未观察到终端关联。未取得独立的空口测量或手机端监管域。不要据此推断设备所在地、销售版本的永久限制或其他终端状态。
 - [Apple 的 6 GHz 可用性](https://support.apple.com/en-us/148165)取决于使用地区。客户端列表没有候选信道时，切换接入点主信道无法解决当前限制。先用在部署地明确列出目标信道的合规终端复测，再考虑调整接入点。5 GHz 信道 36 配合 160 MHz 会覆盖 52–64 的 DFS 子信道，须按[有线管理与测速方案](performance.md)另外验证。
+
+### 在 Mac 上核对 6 GHz 通告
+
+2027-01-02 再次核验 SSH 主机密钥、板型和实际接口。6 GHz 的 hostapd 自动选到信道 1（5955 MHz，中心 5985 MHz，操作类 133，80 MHz），状态为 ENABLED，无关联终端。2.4 GHz 的信道 1 为 2412 MHz，须结合频段和操作类区分。
+
+经用户允许，临时本机应用获得 macOS 定位权限后，用 CoreWLAN 对目标网络做了两次定向扫描。未请求坐标。两次均在本机 2.4 GHz 信道 1 和 5 GHz 信道 36 的扫描结果中读到以下内容。
+
+- [`CWNetwork.informationElementData`](https://developer.apple.com/documentation/corewlan/cwnetwork/informationelementdata) 中的国家信息元素（编号 7）为 CA，与接入点 `CWNetwork.countryCode` 一致。
+- 两个低频段各有一个 RNR（编号 201）。其中操作类 133、信道 1、目标 BSSID 和短 SSID 都与当时的 6 GHz 接入点相符，同名和同址标志均已设置。复测须先在本地匹配各接口的实际 BSSID，逐项校验元素和 TBTT 字段长度，不保存设备地址或原始扫描数据。
+- 同一时间，终端接口 `CWInterface.countryCode()` 和驱动均为 CN，[`supportedWLANChannels()`](https://developer.apple.com/documentation/corewlan/cwinterface/supportedwlanchannels%28%29) 没有 6 GHz 信道。无定位权限时部分字段可能为空，不能当作未广播。手机端已确认开启网络与无线定位服务，仍在 5 GHz，未取得手机的有效国家码。
+
+这验证了 Mac 可以从低频段收到正确的 6 GHz 通告。CoreWLAN 返回的是信标或探测响应中的信息元素，不能区分此次来源，也不能证明已直接收到 6 GHz 信标或手机做出了相同判断。[本版 hostapd 的上游实现](https://w1.fi/cgit/hostap/tree/src/ap/ieee802_11.c?id=96e58eab7e597c0e4ba5cc5a931df9b4b20057e6#n12142)可自动通告同址的 6 GHz 接口，无须仅因缺少显式 `rnr=1` 修改配置。先用支持当前目标信道的合规终端验证 6 GHz 关联，再排查选频。5 GHz EHT160 是独立的带宽实验，不能改变终端可用频段。
 
 ### 后续设备的核对步骤
 
