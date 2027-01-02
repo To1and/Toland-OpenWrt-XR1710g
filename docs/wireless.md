@@ -131,6 +131,12 @@ PY
 
 同一 SSID 可以对应多个接入点。要判断具体频段，在 LuCI 的「网络 → 无线」关联列表中按设备地址找到终端，读取网络名旁括号中的接口名，再对照 `iw dev` 的频率。此机当前 `phy0.0-ap0`、`phy0.1-ap0`、`phy0.2-ap0` 分别对应 2.4、5、6 GHz。其他版本或配置须重新核对。信道号在不同频段可能重复，选择频段和协商 Wi-Fi 协议也应分别确认。
 
+### 6 GHz 发现条件
+
+2027-01-02 [停用光猫 WLAN 后](project-status.md#2027-01-02-停用上游无线)，2.4 GHz 有一台、5 GHz 有三台终端通过认证且启用了管理帧保护。6 GHz 接入点仍为 ENABLED，主信道 113，带宽 80 MHz。现场管理电脑的 CoreWLAN `supportedWLANChannels()` 两次只列出 2.4 和 5 GHz，`countryCode()` 未返回值。该结果反映当时系统接口提供的信道列表，无法推断终端硬件上限、实际国家代码或手机的选频原因。
+
+先核对终端型号、实际使用地的频段支持和该网络的 [Wi-Fi 6E 模式](https://support.apple.com/zh-cn/102285)。信道 113 不在 [6 GHz 首选扫描信道（PSC）列表](https://www.cisco.com/c/en/us/support/docs/wireless/catalyst-9166-series-access-points/220526-configure-and-verify-wi-fi-6e-band-opera.html)中，客户端也可能通过低频段的精简邻居报告（RNR）发现该接入点。尚无空口证据判断发现过程。只有在确认终端支持、当地允许且获准进行无线变更时，才考虑固定带宽对比同一 80 MHz 信道块中的 PSC 117 和原主信道，记录关联及回退结果。此次未修改信道、带宽或监管域。
+
 ### 后续设备的核对步骤
 
 核实资产、系统、固件来源及有线管理路径后，在本机终端做只读检查。完整的 `uci show wireless`、接口信息和日志可能含密码、地址或设备标识，禁止直接上传。优先过滤输出。
