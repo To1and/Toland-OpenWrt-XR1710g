@@ -137,6 +137,19 @@ PY
 
 先核对终端型号、实际使用地的频段支持和该网络的 [Wi-Fi 6E 模式](https://support.apple.com/zh-cn/102285)。信道 113 不在 [6 GHz 首选扫描信道（PSC）列表](https://www.cisco.com/c/en/us/support/docs/wireless/catalyst-9166-series-access-points/220526-configure-and-verify-wi-fi-6e-band-opera.html)中，客户端也可能通过低频段的精简邻居报告（RNR）发现该接入点。尚无空口证据判断发现过程。只有在确认终端支持、当地允许且获准进行无线变更时，才考虑固定带宽对比同一 80 MHz 信道块中的 PSC 117 和原主信道，记录关联及回退结果。此次未修改信道、带宽或监管域。
 
+### 在 Mac 上只读核对频段
+
+在已安装 Swift 和 macOS SDK 的 Mac 上，从仓库根目录运行[本机检查工具](../tools/xr-mac-wifi.swift)。无需 sudo 或路由器密码。它只查询默认 Wi-Fi 接口，不扫描网络，不输出 SSID、设备地址或定位数据。
+
+```sh
+swift tools/xr-mac-wifi.swift
+```
+
+- `corewlan_country` 取自 CoreWLAN。`driver_country` 取自同一接口在 I/O Registry 中的 `IO80211CountryCode`。后者依赖系统和驱动版本。缺少任一字段时显示 `unknown`，不要用接入点国家码补值。
+- 带有 `channel` 和 `width_MHz` 的行表示当前链路。下方按频段分别列出系统报告的信道，按信道号去重。信道列表整体不可用时返回 `supported_channels=unknown`，退出码为 2。能读取列表但 6 GHz 数量为零时，先查终端状态，不能由此断言硬件不支持。
+- 2027-01-02 复查看到接入点为 CA，Mac 的驱动报告 CN，CoreWLAN 国家码为空。Mac 的 2.4、5、6 GHz 信道数分别为 13、13、0。其[网络和无线定位服务](https://support.apple.com/zh-cn/102766)已开启。Mac 和手机均使用 5 GHz EHT。6 GHz 的驱动发射时间计数持续增长，未观察到终端关联。未取得独立的空口测量或手机端监管域。不要据此推断设备所在地、销售版本的永久限制或其他终端状态。
+- [Apple 的 6 GHz 可用性](https://support.apple.com/en-us/148165)取决于使用地区。客户端列表没有候选信道时，切换接入点主信道无法解决当前限制。先用在部署地明确列出目标信道的合规终端复测，再考虑调整接入点。5 GHz 信道 36 配合 160 MHz 会覆盖 52–64 的 DFS 子信道，须按[有线管理与测速方案](performance.md)另外验证。
+
 ### 后续设备的核对步骤
 
 核实资产、系统、固件来源及有线管理路径后，在本机终端做只读检查。完整的 `uci show wireless`、接口信息和日志可能含密码、地址或设备标识，禁止直接上传。优先过滤输出。
