@@ -113,6 +113,18 @@ PY
 
 三个频段均列出 EHT AP 能力。5 GHz 的 AP MCS 表含 160 MHz，6 GHz 含 160、320 MHz，所列 AP MCS 组的最大收发空间流数均为 4。UCI 初始带宽分别为 EHT20、EHT80、EHT80。没有开启 AP、强制带宽或调整功率，未测试发射、关联、实际 DFS、宽信道、MLO 或吞吐。
 
+### 三频接入点启动验证
+
+2027-01-02 在上述 performance 实机上另行启用三频。固件仍默认停用 AP，设备的网络名称和密钥仅在现场配置。内核保持 CA / DFS-FCC。三份 hostapd 运行配置均为 `country_code=CA`、`ieee80211be=1`、`wpa_key_mgmt=SAE`、`ieee80211w=2` 和 `ignore_broadcast_ssid=0`。逐个查询 hostapd 的 `get_status` 均为 `ENABLED`，并核对 br-lan 实际成员及 `iw dev`。
+
+| 频段 | UCI 模式 | 当次主信道与频率 | 运行带宽 | iw 报告的 txpower |
+|---|---|---|---|---|
+| 2.4 GHz | EHT20 | 1，2412 MHz | 20 MHz | 28 dBm |
+| 5 GHz | EHT80 | 36，5180 MHz | 80 MHz | 23 dBm |
+| 6 GHz | EHT80 | 自动选至 113，6515 MHz | 80 MHz | 12 dBm |
+
+6 GHz 保持自动选信道，后续结果可能变化。功率为接口报告值，未做射频测量。三个同名接入点独立运行，未配置 MLO。核查时尚无终端关联，仍需独立验证空口可见性、SAE 认证、EHT 协商、无线转发和吞吐。未测试重启保留、160 或 320 MHz。
+
 ### 后续设备的核对步骤
 
 核实资产、系统、固件来源及有线管理路径后，在本机终端做只读检查。完整的 `uci show wireless`、接口信息和日志可能含密码、地址或设备标识，禁止直接上传。优先过滤输出。
