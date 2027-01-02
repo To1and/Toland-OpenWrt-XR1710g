@@ -104,6 +104,25 @@ for port in wan lan2 lan3 lan4; do
         "$(present "$root/sys/class/net/br-lan/brif/$port")" "$(number "$net/carrier")" \
         "$(number "$net/speed")" "$(number "$net/mtu")"
 done
+# Compare local netdevs without emitting addresses. A match does not imply
+# bridge membership. The DSA conduit is identified independently via iflink.
+same_mac() {
+    awk -F: '
+        NF != 6 || $0 == "00:00:00:00:00:00" || $1 !~ /^[[:xdigit:]][02468aAcCeE]$/ {bad=1}
+        {for (i=1; i<=NF; i++) if ($i !~ /^[[:xdigit:]][[:xdigit:]]$/) bad=1}
+        NR==1 {first=tolower($0)}
+        END {if (bad || NR!=2) print "?"; else print (first==tolower($0) ? "yes" : "no")}
+    ' <<EOF
+$(read_attr "$root/sys/class/net/$1/address")
+$(read_attr "$root/sys/class/net/$2/address")
+EOF
+}
+for port in eth0 lan2 lan3 lan4 wan br-lan; do
+    net="$root/sys/class/net/$port"
+    printf 'mac_check=%s ifindex=%s iflink=%s assign_type=%s same_as_eth0=%s same_as_bridge=%s\n' \
+        "$port" "$(number "$net/ifindex")" "$(number "$net/iflink")" \
+        "$(number "$net/addr_assign_type")" "$(same_mac "$port" eth0)" "$(same_mac "$port" br-lan)"
+done
 for module in airoha_eth airoha_npu mt76 mt7996e realtek fitblk; do
     printf 'sys_module_%s=%s\n' "$module" "$(present "$root/sys/module/$module")"
 done

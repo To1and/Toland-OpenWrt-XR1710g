@@ -2,7 +2,13 @@
 
 更新于 2027 年 1 月 2 日（北京时间）。先读[维护约定](../AGENTS.md)，后续构建请查阅 [GitHub Actions](https://github.com/To1and/Toland-OpenWrt-XR1710g/actions/workflows/firmware.yml)。
 
-**一台 XR1710G 已全新刷入 performance 并正常启动。上联保持隔离，无线未启用。** 目前仅验证了有线管理、启动和运行配置。接入前核对下方端口与地址警告。仍缺独立介质副本和[实际恢复验证](recovery.md)。
+**一台 XR1710G 已全新刷入 performance 并正常启动。已核实 LAN4 与内网桥同址的原因。** 无线未启用。仍缺独立介质副本和[实际恢复验证](recovery.md)。
+
+## 2027-01-02 地址与端口复核
+
+- [LAN4 与 br-lan 的地址来源](performance.md#lan4-与-br-lan-为何同址)已通过实机、引导器、设备树、DSA 和 netifd 交叉核对。两组运行地址与本机加密备份的 vendor DSD 及 factory 对应字段匹配。LAN4、LAN3 经 eth0 继承 LAN 地址，LAN2 也使用该地址。独立的出厂 WAN 地址仍属于机身 WAN。未发现网络 UCI 覆盖。保留出厂地址，未改引导、驱动或校准数据。
+- 实际桥成员仅 lan2、lan3、wan。fw4 分别按 br-lan 和 lan4 进入 LAN 与 WAN 的 input、forward 链。WAN 输入最终拒绝，未见管理端口放行，转发有 IPv6 ICMP、IPsec ESP 和 UDP 500 等特例。LAN 到 WAN 有转发与 IPv4 伪装规则。规则检查不能代替跨网段实测。
+- 隔离状态下 LAN3 为 1 Gbps 全双工，Mac 直连 5 次 ICMP 均收到响应，本地 DNS 对设备名的解析匹配管理地址。此时 LAN4 无载波、无租约，系统时间尚未同步。外网接入后另核对路由、DNS、校时和 IPv6 前缀分配。
 
 ## 2027-01-02 performance 首次实机启动
 

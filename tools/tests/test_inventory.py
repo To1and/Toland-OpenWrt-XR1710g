@@ -88,6 +88,31 @@ touch unexpected
                       "sha256_fit.sh=" + hashlib.sha256(b"touch unexpected").hexdigest()]:
             self.assertIn(field, result)
 
+    def test_shared_mac_does_not_imply_membership(self):
+        net = "fixture/sys/class/net/"
+        for port in ("eth0", "lan2", "lan3", "lan4", "br-lan"):
+            self.write(net + port + "/address", "02:00:00:00:00:ab\n")
+        self.write(net + "wan/address", "02:00:00:00:00:ac\n")
+        self.write(net + "eth0/ifindex", "2\n")
+        self.write(net + "lan4/iflink", "2\n")
+        self.write(net + "lan4/addr_assign_type", "0\n")
+        result = self.collect()
+        self.assertIn("lan4 br_lan=no", result)
+        self.assertIn("mac_check=lan4 ifindex=? iflink=2 assign_type=0 "
+                      "same_as_eth0=yes same_as_bridge=yes", result)
+        self.assertIn("wan br_lan=yes", result)
+        self.assertIn("same_as_eth0=no same_as_bridge=no", result)
+        self.assertNotIn("02:00:", result)
+
+    def test_unknown_addresses_never_compare_equal(self):
+        self.assertIn("same_as_eth0=? same_as_bridge=?", self.collect())
+        for value in ("private-value", "00:00:00:00:00:00", "ff:ff:ff:ff:ff:ff"):
+            for port in ("eth0", "br-lan", "lan4"):
+                self.write("fixture/sys/class/net/" + port + "/address", value)
+            result = self.collect()
+            self.assertEqual(result.count("same_as_eth0=? same_as_bridge=?"), 6)
+            self.assertNotIn(value, result)
+
     def test_rootdisk_mismatch(self):
         self.write(self.vol + "phandle", b"\0\0\0\x13")
         self.assertIn("rootdisk_ubi_fit_matches=0", self.collect())

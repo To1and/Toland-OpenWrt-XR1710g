@@ -13,7 +13,7 @@
 
 新布局用一个千兆口承接 100 Mbps 宽带，两个万兆口都在 br-lan。物理口名仍为 wan、lan2、lan3、lan4。逻辑接口 wan 和 wan6 的上联网卡随新配置生成。更换上联网卡后可能需要更新光猫或运营商的 MAC 绑定，PPPoE 用户还需要在 LuCI 配置拨号。
 
-2027-01-02 [首次实机启动](project-status.md#2027-01-02-performance-首次实机启动)时，LAN3 千兆管理和上表 performance 桥成员均已确认。断开上联时，LAN4 与 br-lan 使用相同的运行 MAC，机身 WAN 的地址不同。`xr-netcheck` 据此提示核对绑定。LAN4 未加入内网桥，地址相同本身不能证明二层串接或 DHCP 失败。保留默认值，接入前核对光猫或运营商的绑定条件，接入后分别验收 WAN/WAN6 租约和跨区隔离。不要直接克隆地址或改写 factory。
+2027-01-02 [首次实机启动](project-status.md#2027-01-02-performance-首次实机启动)时，LAN3 千兆管理和上表 performance 桥成员均已确认。若 `xr-netcheck` 提示 LAN4 与 br-lan 的 MAC 相同，请先看[地址来源](#lan4-与-br-lan-为何同址)，再分别验收 WAN/WAN6 租约和跨区隔离。不要直接克隆地址或改写 factory。
 
 **保留旧配置升级或降回旧版本时，不会自动改写原来的网络配置。** 请先登录 LuCI，查看「网络 → 设备 → br-lan」及 WAN/WAN6 的设备。再用 SSH 运行 `xr-netcheck`，它同时查看实际桥成员与 WAN 设备。
 
@@ -22,6 +22,23 @@
 - `live_layout=unknown` 表示需要核对自定义 VLAN、端口和实际桥成员。先保持光猫断开。只读脚本无法替你检查所有自定义防火墙规则。
 
 保留旧配置时，若手动切换到新布局，先通过 LAN3 登录，单独备份现有配置。拔掉上联，先从 br-lan 移除 LAN4，将逻辑 WAN 和独立 WAN6 的设备一并切到 LAN4，再将物理 wan 加入 br-lan。保持 LAN3 和 LAN2 为内网成员，保留原有 WAN 防火墙区。使用 LuCI 自带的确认和超时回滚，确认新布局生效后才接光猫。定制 VLAN 或多拨需要单独设计。回退布局也要先拔光猫，逆序恢复并核对，单刷原版可能保留现有设置。
+
+### LAN4 与 br-lan 为何同址
+
+附件 `18397800804` 的[端口补丁](../hardware/performance/ports.diff)只把新配置的上联从机身 WAN 移到 LAN4，并将机身 WAN 加入内网桥。它没有对调硬件地址。实机比对了加密备份中的 vendor DSD、factory 及运行接口，发现两组出厂地址。下表用来源代替真实地址。
+
+| 设备 | 出厂地址来源 | 运行时证据 |
+|---|---|---|
+| eth0、LAN2 | LAN | 分别对应 GDM1、GDM4。设备树中两个 MAC 属性均与运行地址一致 |
+| LAN3、LAN4 | LAN | 均为 DSA 交换端口，iflink 指向 eth0 的 ifindex，端口节点无单独 MAC |
+| 机身 WAN | WAN | GDM2，独立出厂地址，现属于内网桥 |
+| br-lan | LAN | 成员为 lan2、lan3、wan，未指定 MAC，LAN4 不在桥内 |
+
+1. [板级设备树](https://github.com/openwrt/openwrt/blob/dc90bac4ce4525d56c87a16a49ea81c9a59a40aa/target/linux/airoha/dts/an7581-gemtek-common.dtsi#L283-L320)给 GDM1、GDM4 指定同一个 LAN 单元和偏移 0，GDM2 使用 WAN 单元。此机[引导器](https://github.com/naoki66/XR1710G-http-uboot/blob/f39d75bc85dc6b090c86332828758326b24716bd/board/airoha/an7581/an7581_rfb.c#L545-L620)优先从 DSD 取得地址，并向运行设备树写入 mac-address 和 local-mac-address。[Airoha 驱动](https://github.com/gregkh/linux/blob/v6.18.71/drivers/net/ethernet/airoha/airoha_eth.c#L3013-L3021)经 [Linux 地址查找函数](https://github.com/gregkh/linux/blob/v6.18.71/net/core/of_net.c#L129-L145)优先采用有效的设备树地址。三个 factory 链接警告仍需跟踪，未发现以随机地址代替的证据。
+2. [交换机 CPU 端口](https://github.com/openwrt/openwrt/blob/dc90bac4ce4525d56c87a16a49ea81c9a59a40aa/target/linux/airoha/dts/an7581.dtsi#L975-L1030)连接 GDM1。没有单独地址时，[Linux DSA](https://github.com/gregkh/linux/blob/v6.18.71/net/dsa/user.c#L2792-L2795)继承该接口地址。现场 LAN3、LAN4 的运行地址均等于各自的永久地址。
+3. 实机 netifd `2026.12.23~58202c3d-r2`，未发现 UCI 或 board.json 的 MAC 覆盖。[netifd 初始化桥](https://github.com/openwrt/netifd/blob/58202c3dcd34f5dab9e9ecc60ef82adcbae29d36/bridge.c#L224-L248)从[按名称排序的成员](https://github.com/openwrt/netifd/blob/58202c3dcd34f5dab9e9ecc60ef82adcbae29d36/bridge.c#L2373)中取首个存在成员的配置地址或原地址。三口都存在时为 lan2。lan2、lan3 同址，仅凭最终地址无法回推启动瞬间的顺序。br-lan 的 addr_assign_type 为 3，符合软件设置地址的行为。
+
+用[只读采集](../tools/xr-inventory.sh)对照 `mac_check` 的 same_as_eth0、same_as_bridge、ifindex 和 iflink，地址缺失或无效显示 `?`。另查 br_lan 成员标志及防火墙。**同址不能判断两侧已桥接。** 正常布线下光猫只接 LAN4，不要同时把内网口接到光猫所在的二层网络。若上联受限，先核对物理链路、DHCP 响应、运营商绑定与接入模式，记录证据后再单独评估是否需要调整。
 
 ## 四个场景分开测
 

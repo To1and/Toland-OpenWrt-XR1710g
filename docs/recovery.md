@@ -12,7 +12,7 @@ ssh -o StrictHostKeyChecking=yes "$XR_HOST" 'sh -s' < tools/xr-inventory.sh
 ```
 
 - [预检](../tools/xr-preflight.sh)核对常规挂载、板名、首个 compatible、四个 MTD、绑定的 UBI 设备、必要卷名和两种已知端口布局。`result=review` 时不升级。自定义 VLAN、救援启动和不同分区均需单独分析。
-- [扩展采集](../tools/xr-inventory.sh)在板名和 compatible 都为 `gemtek,xr1710g-ubi` 时才继续，输出允许的发行版字段、内核、CPU 数量、系统可见内存、启动路径匹配计数、分区和卷健康标志、配置及物理链路、模块存在性和升级脚本摘要。不执行版本文件，不读取原始分区、引导环境、订阅或私钥。两份脚本均不调用升级程序。
+- [扩展采集](../tools/xr-inventory.sh)在板名和 compatible 都为 `gemtek,xr1710g-ubi` 时才继续，输出允许的发行版字段、内核、CPU 数量、系统可见内存、启动路径匹配计数、分区和卷健康标志、配置及物理链路、模块存在性和升级脚本摘要。`mac_check` 仅报告本机接口之间的地址比较结果及接口索引，不输出 MAC。结合[端口来源](performance.md#lan4-与-br-lan-为何同址)和实际桥成员解释。脚本不执行版本文件，不读取原始分区、引导环境、订阅或私钥。两份脚本均不调用升级程序。
 - `?`、`other`、`custom_or_unset`、字段缺失或命令不可用都需要现场确认。内核内建驱动可能不列在 /sys/module。UCI device 不一定是运行中的三层设备，需另用 LuCI 核对 WAN、WAN6、桥、VLAN 和防火墙。不要原样公开设备输出。
 - 对照基准期望 `fit0=yes`、`ubi_block_0_fit=1`、`root_fit0=1`、`rootdisk_ubi_fit_matches=1`，还要确认 **ubi0 实际绑定下面的 ubi 分区**。最后一项比对运行中 chosen/rootdisk 和目标 fit 卷的四字节 phandle，缺失或不匹配要人工查明。不能由这些标志反推引导器版本。首批两个 ITB 的升级元数据均为 `compat_version=1.0`。此字段用于系统升级兼容性检查，不能拿来判定社区引导器的 UBI 布局版本。
 
