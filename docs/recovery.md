@@ -1,6 +1,6 @@
 # XR1710G 收货检查、备份与恢复
 
-**目前没有目标机的现场证据，禁止据此刷机。** 以下基准来自 OpenWrt [机型支持提交](https://github.com/openwrt/openwrt/commit/980a7404d781222674d475d06ff44201760701ff) 和 [dc90bac4ce45](https://github.com/openwrt/openwrt/tree/dc90bac4ce4525d56c87a16a49ea81c9a59a40aa)。设备出厂状态、卖家安装的系统及引导器都要重新确认。若到货仍是运营商系统，停止在机型核对阶段，本项目未提供初刷包。
+**首次只读核对已完成，尚未验证救援和升级，禁止据此刷机。** 以下基准来自 OpenWrt [机型支持提交](https://github.com/openwrt/openwrt/commit/980a7404d781222674d475d06ff44201760701ff) 和 [dc90bac4ce45](https://github.com/openwrt/openwrt/tree/dc90bac4ce4525d56c87a16a49ea81c9a59a40aa)。每台设备都要重新确认当前系统及引导器。若到货仍是运营商系统，停止在机型核对阶段，本项目未提供初刷包。
 
 ## 1. 隔离与只读核对
 
@@ -38,6 +38,16 @@ ssh -o StrictHostKeyChecking=yes "$XR_HOST" 'sh -s' < tools/xr-inventory.sh
 | platform.sh | `ef1eca528ed6d56c1d1f6c89e3588db1426c1653164b370490e4cda627025d22` |
 | fit.sh | `fe76027ce9266c2d195cddae9767baea6cff02c4c55fc5f73a71bded29ef55e7` |
 | nand.sh | `12670c32def9c8f1b7215d391e704803450af678e4f0c83a316dc8bbd5695b82` |
+
+### 到货系统与上游的差异
+
+2027-01-02 通过隔离的有线管理口读取一台[到货设备](project-status.md)的元数据。双网卡管理时，避免让未接上联的设备接管电脑的默认路由和 DNS。可在授权后仅为有线接口临时指定同网段的空闲地址，确认管理路由走有线、原上网路径不变，结束后恢复。拔掉上联不会关闭已有无线 AP。
+
+- 设备树 model 为 `Gemtek XR1710G`，缺少采集脚本预期的 `(UBI)` 后缀，故显示 `model=unconfirmed`。另核对了板名、compatible、四个 MTD 的起点和长度、ubi0 绑定 mtd2、常规挂载及四项 FIT 启动标志，均符合上文基准。chosen 和 FIT 日志均报告 `XR1710G-2026-9-2-gf39d75bc85dc`，未验证这版引导器的救援入口和失败分支。
+- ubi0 有 3512 个 126976 字节的 LEB，已全部分配。fit 预留 440 个，rootfs_data 预留 2961 个，两个环境卷和 factory 各 9 个。未见 recovery 卷。没有检测到卷损坏、更新中标志或不可纠正 ECC 错误。当前计数只代表检查时刻。
+- factory 静态卷报告 24582 字节。启动时三个以太网节点均出现指向 factory 的设备链接创建失败日志，随后可见 NVMEM 提供者及 EEPROM 和两个地址单元的定义。尚未确认警告原因，未读校准内容。下次需结合本机备份验证数据来源和有效性。
+- 将运行系统的五份升级脚本与 `dc90bac4ce45` 源码对照。`fit.sh` 和 `validate_firmware_image` 一致。当前 [platform.sh 的上游对照](https://github.com/openwrt/openwrt/blob/dc90bac4ce4525d56c87a16a49ea81c9a59a40aa/target/linux/airoha/an7581/base-files/lib/upgrade/platform.sh)包含 XR1710G 的 `fit_check_image` 和 `gemtek_prepare_factory`，到货系统的对应分支均未调用，只在升级时调用 `fit_do_upgrade`。通用元数据检查仍在，不能用一次 `sysupgrade -T` 成功代替独立 FIT 检查和校准备份。
+- 到货系统的 `sysupgrade` 默认不创建 provisioning 卷，`nand.sh` 中可选的 provisioning 创建逻辑未指定末尾卷号。配置归档也缺少上游对 `/etc/board-base.json` 的排除规则。跨发行版迁移前逐项审核需保留的配置，勿直接回灌整包。
 
 ## 3. 备份与救援验收
 

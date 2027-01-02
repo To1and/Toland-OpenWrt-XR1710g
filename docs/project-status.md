@@ -1,14 +1,21 @@
 # XR1710G 项目交接与验证记录
 
-记录日期为 2027 年 1 月 1 日（北京时间）。先读[维护约定](../AGENTS.md)，后续构建请查阅 [GitHub Actions](https://github.com/To1and/Toland-OpenWrt-XR1710g/actions/workflows/firmware.yml)。
+更新于 2027 年 1 月 2 日（北京时间）。先读[维护约定](../AGENTS.md)，后续构建请查阅 [GitHub Actions](https://github.com/To1and/Toland-OpenWrt-XR1710g/actions/workflows/firmware.yml)。
 
-**候选固件仅通过离线检查，尚未实机验证。** 目标机的系统版本、引导器、分区、校准数据及可用的救援路径均待现场确认。首次操作从[收货检查](recovery.md)开始，未满足条件前禁止刷写。
+**已在到货系统完成首次只读检查。项目候选固件仍仅通过离线验证，暂不刷写。** [恢复清单](recovery.md)中的备份、校准、引导恢复和具体镜像兼容性仍待验证。
+
+## 2027-01-02 到货系统实测
+
+- 拔开上联，通过 LAN3 直连。现有系统为 ImmortalWrt naoki66 XR1710G `20260923-ba2d9bc4`，Linux 6.18.52，四核 Cortex-A53，系统可见内存 1,866,076 KiB。板名和设备树首个 compatible 均为 `gemtek,xr1710g-ubi`。预检返回 `metadata_match`。引导版本、分区及升级脚本差异见[实机核对](recovery.md#到货系统与上游的差异)。
+- 检查时为原布局，WAN 与 WAN6 均使用机身 WAN，LAN2、LAN3、LAN4 在 br-lan。只有 LAN3 有载波，双方协商 1000 Mbps 全双工。机身 WAN 和 LAN2 识别为 RTL8261BE，未接万兆对端。平台驱动绑定及启动日志确认 Airoha NPU 初始化，不能据此判断实际卸载命中。
+- MT7996 驱动报告单个 PHY 下的三频 EHT AP 能力。现场系统的 mt76 为 `2026.09.01~be5ce791`，wireless-regdb 为 `2026.05.30-r1`。这次没有改无线配置或做射频、吞吐测试。每次接入网络前先核实管理认证、无线接入范围及部署地监管域。
+- 本次没有读取原始分区、上传镜像、执行升级检查或重启。重新核对了下方三个归档的 ZIP 和 ITB 摘要。下次操作先复核现场状态，再逐项落实恢复清单。
 
 ## 当前候选与下一步
 
 - 项目 `2561894` 起，所有配置采用[加拿大（CA）三频默认值](wireless.md)，原有无线 UCI 不自动迁移。新机部署先核实实际地点、认证、信道和有效功率。禁止仅凭 CA 或 EHT 能力标志启用高功率、宽信道或 MLO。
-- 在 main `dc90bac4ce45` 和 locked `218fac3ebf7d` 各三份独立源码树复核公共覆盖层、硬件补丁及无线生成器。六份脚本相同。用旧版 tuned 和 performance 镜像提取的生成器、加入新脚本的临时目录和相同上游版本的 Mac 原生 jshn、ucode、UCI 模拟三频创建、已有设置保留、重建及其他机型。另检查冲突输入和错误数据库被拒绝。未访问实体设备。
-- 首次现场操作按恢复与网络清单从只读核对开始。performance 新配置仍将机身 WAN 桥入 LAN，LAN4 用作上联。
+- 1 月 1 日的离线验证在 main `dc90bac4ce45` 和 locked `218fac3ebf7d` 各三份独立源码树复核公共覆盖层、硬件补丁及无线生成器。六份脚本相同。用旧版 tuned 和 performance 镜像提取的生成器、加入新脚本的临时目录和相同上游版本的 Mac 原生 jshn、ucode、UCI 模拟三频创建、已有设置保留、重建及其他机型。另检查冲突输入和错误数据库被拒绝。
+- performance 新配置仍将机身 WAN 桥入 LAN，LAN4 用作上联。切换前拔掉上联，核对实际布局后再接线。
 
 ## 首批带 CA 默认值的镜像
 
