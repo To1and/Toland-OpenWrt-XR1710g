@@ -74,6 +74,10 @@ ssh -o StrictHostKeyChecking=yes "$XR_HOST" 'sh -s' < tools/xr-inventory.sh
 
 **不能用上传测试识别镜像。** 此版本的 [firmware 写入逻辑](https://github.com/naoki66/XR1710G-http-uboot/blob/f39d75bc85dc6b090c86332828758326b24716bd/net/lwip/httpd_recovery.c#L3016-L3031)对 UBI 后端强制选择重建，uboot 目标会写原始引导槽。布局选择须匹配待写镜像的设备树。看到页面不能验证写入流程或证明它支持临时启动官方 initramfs。
 
+**2027-01-02 现场结果**。上联隔离，Mac 千兆网卡接 LAN2。现场观察到流水灯，Mac 侧链路反复断开，连接救援地址超时或无可用路由，未收到 HTTP 页面。未上传文件、提交表单或调用软件重启。无法判定救援服务是否启动过。日常系统升级走现有系统的 sysupgrade，救援页仅作为故障时可能的恢复入口。
+
+随后从 LAN2 按固定主机密钥登录，确认原发行版、常规挂载、原端口布局、四项 FIT 标志和预检均正常。三频 UCI 均为 CA 且禁用，内核报告 CA / DFS-FCC，无无线接口。factory、ubootenv、ubootenv2 逻辑卷的 SHA-256 与演练前的加密备份逐一匹配。重启后的 ECC 计数从零开始，三个 factory 链接警告仍在。摘要一致仅说明读到的内容相同。尚未验证经救援页恢复系统。
+
 ## 3. 备份与救援验收
 
 | 关卡 | 操作前应持有的证据 | 停止条件 |
