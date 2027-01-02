@@ -62,7 +62,24 @@ for v in /sys/class/ubi/ubi*/name; do echo "$v $(cat "$v")"; done
 
 ## 4. 远程访问
 
-通过 LuCI → VPN → Tailscale 登录，也可在路由器上运行 `tailscale up --accept-dns=false`。将手机加入同一个受信任网络，切到蜂窝数据，用 Tailscale IP 测试。可在另一台客户端运行 `tailscale ping 路由器的Tailscale地址`，观察实际为 direct 还是中继。按需限制访问规则和路由器防火墙。默认不向公网开放管理端口。
+### 只管理路由器
+
+先在 LAN 核对主机密钥、`tailscale status`、`/etc/init.d/tailscale enabled` 和现有访问策略。对尚未注册的新设备，通过 LuCI → VPN → Tailscale 登录，或在受信终端运行 `tailscale up --accept-dns=false --accept-routes=false --ssh=false --advertise-exit-node=false`，用本人账号在官方页面确认设备。已加入的设备先检查现有设置，避免重复注册或覆盖原有路由。不要分享登录链接、密钥或状态文件。
+
+2027-01-02 的实机管理规则仅在该设备生效，未改变镜像默认值。防火墙区域 `tsmgmt` 仅绑定 `tailscale0`。规则 `xr_ts4` 和 `xr_ts6` 对源和目标均在对应 Tailscale 地址段内且符合[访问策略](https://tailscale.com/docs/features/access-control)的连接，放行路由器自身的 TCP 443 和 22。使用原有 LuCI HTTPS 和 Dropbear 登录。隧道不开放明文 HTTP，未启用 Tailscale SSH、子网路由或出口节点。不要为远程管理直接将虚拟接口并入 LAN。此版 LuCI 的自动配置按钮还会建立 LAN 和 WAN 转发，不适用于仅管理路由器的需求。
+
+1. 在局域网内记下路由器的 `tailscale ip -4`、已核验的 SSH 主机指纹和 HTTPS 证书指纹。确认 `tailscale status` 在线、无待审批提示。不要把地址或对端列表放进项目记录。
+2. 手机登录同一私人网络，确认获准访问，关掉手机 Wi-Fi 后在蜂窝网络上测试。先查 `https://<路由器的 Tailscale IPv4>/` 是否可达。遇到证书警告时先比对证书，未验证前不输入口令。LAN 管理地址不能代替 Tailscale 地址。
+3. 核对 `nft list chain inet fw4 input_tsmgmt` 的对应计数增长和手机端实际响应。分别记录 HTTPS、SSH、[直连或中继](https://tailscale.com/docs/reference/connection-types)。`tailscale netcheck` 成功不能代替两端的业务测试。确认 LAN 与 WAN 原有管理边界、默认路由、DNS 和 IPv6 仍正常。
+4. 后续升级检查 `/etc/init.d/tailscale-settings`、`tailscale.settings.dns_mode` 和防火墙区域。全新刷写不会还原现场规则。若要撤销远程管理，在本地管理路径可用时先断开路由器的 Tailscale 会话，核实规则归属后移除 `firewall.xr_ts4`、`firewall.xr_ts6` 和 `firewall.xr_tsmgmt`，经 `fw4 check` 核验再应用。不要在唯一的远程连接上执行。
+
+### 手机已有代理时的验收
+
+若手机正在使用 Clash 的系统 VPN，先保留当前连接。[Tailscale 的共存说明](https://tailscale.com/docs/reference/faq/other-vpns)指出，iOS 同时只能运行一个此类 VPN，切换可能中断原有代理、DNS 规则和活动连接。不要把独立 Tailscale App 的连接作为前置条件。
+
+对支持内置 Tailscale 出站的 [Project Clash](https://clash.md/guide/config/outbound/tailscale)，可在配置副本中添加一个专用节点，按目标 IPv4 地址加一条优先的 /32 规则，仅用于直访路由器的 Tailscale 地址。保留原有规则与默认策略，使用规则模式。1.0.22 起可通过节点的网页登录授权，不在配置中写入密钥。验证管理页面和原有代理路径，不能用公网节点延迟测试判断管理连接是否成功。此方法仅为可选方案，未在手机端实测。
+
+### 将来访问其他设备
 
 访问家中 8 TB 硬盘还需要提供文件服务。若硬盘接在另一台主机上，优先在该主机装 Tailscale，只授权自己的设备访问对应服务。若无法安装，可另行配置子网路由、批准路由并检查访问规则。此镜像未预装 Samba、Docker 或自动挂载脚本。远程读取的速度主要受家中上行、两端链路、存储与中继影响。先实测上行，再决定是否增购文件服务器。
 

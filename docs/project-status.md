@@ -2,7 +2,23 @@
 
 更新于 2027 年 1 月 2 日（北京时间）。先读[维护约定](../AGENTS.md)，后续构建请查阅 [GitHub Actions](https://github.com/To1and/Toland-OpenWrt-XR1710g/actions/workflows/firmware.yml)。
 
-**一台 XR1710G 已全新刷入 performance，光猫保留路由并关闭双频 WLAN。** 三频接入点均已启动，2.4 和 5 GHz 已有终端关联，5 GHz 已验证 Wi-Fi 7 和无线管理。6 GHz 终端接入、独立介质副本和[实际恢复验证](recovery.md)仍待完成。
+**一台 XR1710G 已全新刷入 performance，光猫保留路由并关闭双频 WLAN。** 三频接入点均已启动，2.4 和 5 GHz 已有终端关联，5 GHz 已验证 Wi-Fi 7 和无线管理。已验证电脑经 Tailscale 访问本机 SSH、HTTPS。6 GHz 终端接入、独立介质副本和[实际恢复验证](recovery.md)仍待完成。
+
+## 2027-01-02 Tailscale 仅开放路由器管理
+
+- 体检后，使用已预装且开机启动的 Tailscale 1.106.7，经本人网页登录授权，状态从 NeedsLogin 变为 Running、Online，无健康告警。未接受 DNS 或其他子网路由，未选择或发布出口节点，未发布 LAN 前缀，未启用 Tailscale SSH 或自带 Web 管理器。
+- 按[仅管理路由器方案](home-network.md#只管理路由器)设置独立防火墙区域。变更前后均通过 `fw4 check`，回读确认策略已生效。WAN 未增加管理入口，未配置 Tailscale 与 LAN、WAN 区域间的转发。网络、无线、DHCP、Tailscale UCI 文件摘要未变，登录状态由守护进程单独保存。复测 LAN 管理和双栈 HTTPS 均可达。
+- 在同一局域网内，电脑沿用已有 Tailscale 通道。经隧道 IPv4 实际登录 Dropbear，主机密钥与已核验记录一致，SSH 服务端确认连接目标为本机隧道地址，采样路径为 direct。经隧道 IPv4 和 IPv6 均取得 LuCI 未登录表单，服务器证书与通过已核验 SSH 查得的证书摘要匹配，未提交管理口令。明文 HTTP 未取得响应，拒绝规则计数增长。未做外部公网端口测试、手机蜂窝网络或重启持久性验收。
+
+## 2027-01-02 performance 日常负载体检
+
+通过 Wi-Fi 核验已知 SSH 主机密钥、设备树、板型和实际网桥。上游 `dc90bac`，内核 6.18.71，已运行约两小时。以下为同一次启动的短时观察，未重启、压测或调整 CPU、驱动、射频及卸载参数。
+
+- 四核在线，3 秒样本 CPU 忙约 1.1%，可用内存约 1.57 GiB，overlay 可用约 332 MiB。CPU 两个温区 48.8 和 53.8 °C，MT7996 三个传感器 45、39、41 °C，风扇约 914 RPM。未见内核崩溃、内存耗尽或无线固件超时。
+- `cpufreq-dt` 注册失败（-19），没有 cpufreq 策略目录。后续核对上游设备树和时钟驱动，不能据此推断实际主频或已降频。启动时看门狗未接受 30 秒设置，`ubus call system watchdog` 报告运行中，超时 24 秒、喂狗间隔 5 秒。未触发复位测试。
+- 本次启动 MTD 纠错、不可纠正和坏块计数均为零，五个 UBI 卷均未标记损坏或更新中。仍有三条以太网与 factory 供应方的设备链接告警。保留刷前 chainloader 已纠正两位的历史记录，跨启动复查趋势。
+- LAN4 千兆全双工，采样时收包约 194 万，`rx_dropped` 从 1464 增至 1472，CRC、接收错误、漏收和发送错误均为零。后续对比同一时间窗的收包、丢弃及端到端丢包，勿将[接口丢弃计数](https://docs.kernel.org/networking/statistics.html)直接当作业务丢包。无线管理端至路由器短测 12 次全部收到，平均 2.96 ms。
+- 三频 CA，2.4、5、6 GHz 各有 3、3、0 台终端，六台均已授权且启用管理帧保护。NPU 报告固件 0.1111，fw4 无 flowtable，连接跟踪的 OFFLOAD 和 HW_OFFLOAD 计数均为零。未证实 PPE 或无线硬件加速命中。Nikki 未启用。WAN 与 WAN6 均经 LAN4，DNS 及双栈 HTTPS 校验通过。
 
 ## 2027-01-02 核对终端监管域与 6 GHz 通告
 
