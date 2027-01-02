@@ -42,7 +42,7 @@
 - **DFS 与 TPC。** 按 [ISED RSS-247 第 7.3 节](https://ised-isde.canada.ca/site/spectrum-management-telecommunications/en/devices-and-equipment/radio-equipment-standards/radio-standards-specifications-rss/rss-247-digital-transmission-systems-dtss-frequency-hopping-systems-fhss-and-licence-exempt-local)，检查对应设备类别、功率谱密度、发射功率控制、CAC、雷达避让及禁用期。例如相关 5250–5350、5470–5725 MHz 设备最大 EIRP 超过 500 mW 时有至少 6 dB 降功率能力要求。库的 DFS 标志没有表达所有 TPC 条件。保留原有 802.11d/h 和内核限制，实际 TPC 能力尚未验证。
 - **特别注意 5600–5650 MHz。** ISED 对全部或部分落入此段的发射规定 ETSI EN 301 893 的 DFS 测试程序和 10 分钟 CAC。仅按 FCC KDB 905462 测试的设备不能使用这段。该库 CA 无单独的 CAC 时长，cfg80211 的缺省值为 60 秒。仅凭 DFS-FCC 无法证明满足 10 分钟要求。未核实认证和整机行为时，避开重叠信道，包括上述 100–128 的 160 MHz 组合。不要通过切换到别国监管域处理。
 - **6 GHz 与 EHT。** 规则只允许室内使用。另核实 [ISED RSS-248](https://ised-isde.canada.ca/site/spectrum-management-telecommunications/en/devices-and-equipment/radio-equipment-standards/radio-standards-specifications-rss/rss-248-radio-local-area-network-rlan-devices-operating-5925-7125-mhz-band) 规定的设备类别、认证、天线、功率谱密度等条件，不能据此假设支持标准功率或 AFC。MT7996 的 EHT 代码只对 6 GHz 声明 320 MHz。[hostapd.uc](https://github.com/openwrt/openwrt/blob/dc90bac4ce4525d56c87a16a49ea81c9a59a40aa/package/network/config/wifi-scripts/files-ucode/usr/share/ucode/wifi/hostapd.uc) 有 EHT320、操作类 137 和中心信道映射，并非任意主信道都能配成 320 MHz。自动生成器仍将 2.4 GHz 初始带宽限于 20 MHz，另两段不超过 80 MHz。
-- **驱动和板卡。** [设备树](https://github.com/openwrt/openwrt/blob/dc90bac4ce4525d56c87a16a49ea81c9a59a40aa/target/linux/airoha/dts/an7581-gemtek-common.dtsi) 有三个 band 节点。[mt7996/init.c](https://github.com/openwrt/mt76/blob/8ff5a5a13ace9dc7156bd53644243b30d9ef7df9/mt7996/init.c) 的监管回调读取国家和 DFS 区域，按 PHY 重算功率和雷达状态。信道表初始 30 dBm 随后会更新。驱动用 EEPROM 目标、频段偏差、逐速率和天线链修正计算 target_power，再与 max_reg_power 取小值。板卡版本、前端、天线增益、校准、固件限制、温度和空间流仍影响实际结果。没有读取设备数据，没有改动 EEPROM、校准或驱动。
+- **驱动和板卡。** [设备树](https://github.com/openwrt/openwrt/blob/dc90bac4ce4525d56c87a16a49ea81c9a59a40aa/target/linux/airoha/dts/an7581-gemtek-common.dtsi) 有三个 band 节点。[mt7996/init.c](https://github.com/openwrt/mt76/blob/8ff5a5a13ace9dc7156bd53644243b30d9ef7df9/mt7996/init.c) 的监管回调读取国家和 DFS 区域，按 PHY 重算功率和雷达状态。信道表初始 30 dBm 随后会更新。驱动用 EEPROM 目标、频段偏差、逐速率和天线链修正计算 target_power，再与 max_reg_power 取小值。板卡版本、前端、天线增益、校准、固件限制、温度和空间流仍影响实际结果。上述算法来自源码，实机报告见下文。未改动 EEPROM、校准或驱动。
 - **Wi-Fi 7 和 MLO。** mt76 为 `2026.12.17~8ff5a5a1-r1`，带 EHT 能力和 WIPHY_FLAG_SUPPORTS_MLO。[wpad-basic-mbedtls 和 hostapd-common](https://github.com/openwrt/openwrt/tree/dc90bac4ce4525d56c87a16a49ea81c9a59a40aa/package/network/services/hostapd) 为 `2026.12.03~96e58eab-r6`，wifi-scripts 为 `1.0-r13`。包内 wpad 有 ieee80211be、eht_oper_chwidth 和 mld_ap 配置逻辑，脚本也处理多链路加密。默认按 radio 创建独立接口。未启用 MLO，未证实同时活动的链路组合、终端兼容性或聚合吞吐。
 
 ## 离线复核与后续维护
@@ -96,7 +96,24 @@ PY
 
 ## 实机验收
 
-2027-01-02 [performance 首次全新启动](project-status.md#2027-01-02-performance-首次实机启动)时，未修改无线配置。radio0、radio1、radio2 分别对应 2.4、5、6 GHz，均生成 CA。内核报告 CA / DFS-FCC，`90-xr-country` 与仓库文件相同，设备内 `regulatory.db` 的 SHA-256 与上文重建值一致。一个 phy0 在三个频段均报告 EHT AP 能力。三个 wifi-iface 的 disabled 均为 1，wifi-device 层未设置 disabled，`iw dev` 没有运行接口。这里确认了默认生成和驱动声明，未测试发射、关联、DFS、宽信道、MLO 或吞吐。
+2027-01-02 [performance 首次全新启动](project-status.md#2027-01-02-performance-首次实机启动)时，未修改无线配置。radio0、radio1、radio2 分别对应 2.4、5、6 GHz，均生成 CA。内核报告 CA / DFS-FCC，`90-xr-country` 与仓库文件相同，设备内 `regulatory.db` 的 SHA-256 与上文重建值一致。三个 wifi-iface 的 disabled 均为 1，wifi-device 层未设置 disabled，`iw dev` 没有运行接口。
+
+### 一台设备在 AP 停用时的驱动报告
+
+使用同一镜像的 `iw phy phy0 info`，逐个读取频率条目并对照 `iw reg get`。下表为驱动在这台机器上列出的 dBm 字段。监管库给出的上限见上表。这些数据不能当作当前发射功率、天线口测量值或实测 EIRP。
+
+| 频段 | 信道 | 驱动列值 | 说明 |
+|---|---|---:|---|
+| 2.4 GHz | 1–13 | 28 dBm | 14 禁用 |
+| 5 GHz | 36–48 | 23 dBm | 限室内 |
+| 5 GHz | 52–64、100–144 | 26 dBm | 所列 16 个信道均标记雷达检测 |
+| 5 GHz | 149–165 | 28 dBm | 低于对应数据库上限 |
+| 5 GHz | 169、173、177 | 27 dBm | 记录包含跨规则边界的 169 |
+| 6 GHz | 1–233，步长 4 | 12 dBm | 共 59 个，限室内 |
+
+三个频段均列出 EHT AP 能力。5 GHz 的 AP MCS 表含 160 MHz，6 GHz 含 160、320 MHz，所列 AP MCS 组的最大收发空间流数均为 4。UCI 初始带宽分别为 EHT20、EHT80、EHT80。没有开启 AP、强制带宽或调整功率，未测试发射、关联、实际 DFS、宽信道、MLO 或吞吐。
+
+### 后续设备的核对步骤
 
 核实资产、系统、固件来源及有线管理路径后，在本机终端做只读检查。完整的 `uci show wireless`、接口信息和日志可能含密码、地址或设备标识，禁止直接上传。优先过滤输出。
 
