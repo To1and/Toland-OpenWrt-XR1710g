@@ -34,6 +34,8 @@ for v in /sys/class/ubi/ubi*/name; do echo "$v $(cat "$v")"; done
 
 用网线连接 LAN 设置管理密码，按光猫的实际模式选择 DHCP 或 PPPoE，再检查 IPv4、IPv6、Wi-Fi 和 WAN 速率。初次测试保持 Nikki 关闭。用 `xr-status` 看网口和服务。断电冷启动后，记录 WAN 与 LAN2 的速率和错误计数。重复拔插和不同链路速率的测试，测速时先固定一台有线电脑和同一台测速服务器。内网多千兆测试须使用能达到相应速率的两端设备。100 Mbps 宽带本身无法检验万兆口吞吐。
 
+[实机首次接入记录](project-status.md#2027-01-02-光猫接入)使用光猫路由模式和 performance 新配置。LAN4 与 br-lan [共享地址](performance.md#lan4-与-br-lan-为何同址)时也取得了双栈租约。复测时分别核对路由器和下游客户端，避免把电脑原有 Wi-Fi、隧道或代理的联网结果算成路由器转发。路由器收到 IPv6 前缀后，还要检查客户端是否获得全局地址、默认路由及实际 IPv6 连通性。
+
 如果掉速或重连异常，在 Actions 里选相同的 OpenWrt 提交和 baseline，复测相同线缆、对端和端口。两次测试的 build.json 应包含相同 openwrt 字段。要严格对照，请选 locked 并固定相同的项目版本。
 
 ## 3. DNS 和透明代理

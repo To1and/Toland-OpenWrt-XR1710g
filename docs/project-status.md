@@ -2,13 +2,21 @@
 
 更新于 2027 年 1 月 2 日（北京时间）。先读[维护约定](../AGENTS.md)，后续构建请查阅 [GitHub Actions](https://github.com/To1and/Toland-OpenWrt-XR1710g/actions/workflows/firmware.yml)。
 
-**一台 XR1710G 已全新刷入 performance 并正常启动。已核实 LAN4 与内网桥同址的原因。** 无线未启用。仍缺独立介质副本和[实际恢复验证](recovery.md)。
+**一台 XR1710G 已全新刷入 performance 并正常启动。保留原 MAC 后，路由器双栈联网和 LAN3 客户端 IPv4 转发均通过。** 无线未启用。仍缺独立介质副本和[实际恢复验证](recovery.md)。
+
+## 2027-01-02 光猫接入
+
+- 按当前 performance 布局，光猫的上网 LAN 口接路由器 LAN4，管理电脑保留 LAN3，两个万兆口未接线。两端口各协商 1000 Mbps 全双工，短时观察无收发错误。LAN4 与 br-lan 仍同址，无需为此次联网改写 MAC。
+- LAN4 的 DHCP 客户端取得上游私网 IPv4 /24，和管理网段不同。DHCPv6 获得全局地址和 /62 前缀委派，br-lan 上可见全局地址。两协议均有经 LAN4 的默认路由和 DNS，系统时间已同步。以上仅代表这次上游路由模式，不能推断桥接拨号、公网 IPv4 或其他运营商的绑定条件。
+- 路由器分别强制 IPv4、IPv6 访问 example.com 和 openwrt.org，4 次 HTTPS 请求均返回 200 且证书验证通过。Mac 从 LAN3 查询路由器 dnsmasq 得到公网域名的 A 和 AAAA 记录。
+- 客户端验证仅为一个 IPv4 目标设置有线接口作用域的临时主机路由，普通流量继续走原路径。Mac 绑定该接口与管理网段源地址，验证 HTTPS 证书、状态码 200 和预期页面。路由器连接跟踪中匹配该连接的源端口、目标和协议，回复方向的目的地址与 LAN4 地址相同，确认 LAN3 → LAN4 的 IPv4 转发及源 NAT。已撤销临时路由和地址，复核默认路由、DNS 和网卡停用状态。
+- 接线时由现场人员断电或重启，恢复后 SSH 指纹、主机名、管理地址和端口布局匹配，三个 radio 保持 CA，未启用 AP。双栈上联持续超过 11 分钟，期间 LAN3、LAN4 均无再次掉线记录。Nikki 未启用，Tailscale 处于 NeedsLogin。未调整光猫、无线、代理、NAT 或防火墙策略。尚未实测下游 IPv6、外网主动入站隔离、长时稳定性和吞吐。
 
 ## 2027-01-02 地址与端口复核
 
 - [LAN4 与 br-lan 的地址来源](performance.md#lan4-与-br-lan-为何同址)已通过实机、引导器、设备树、DSA 和 netifd 交叉核对。两组运行地址与本机加密备份的 vendor DSD 及 factory 对应字段匹配。LAN4、LAN3 经 eth0 继承 LAN 地址，LAN2 也使用该地址。独立的出厂 WAN 地址仍属于机身 WAN。未发现网络 UCI 覆盖。保留出厂地址，未改引导、驱动或校准数据。
 - 实际桥成员仅 lan2、lan3、wan。fw4 分别按 br-lan 和 lan4 进入 LAN 与 WAN 的 input、forward 链。WAN 输入最终拒绝，未见管理端口放行，转发有 IPv6 ICMP、IPsec ESP 和 UDP 500 等特例。LAN 到 WAN 有转发与 IPv4 伪装规则。规则检查不能代替跨网段实测。
-- 隔离状态下 LAN3 为 1 Gbps 全双工，Mac 直连 5 次 ICMP 均收到响应，本地 DNS 对设备名的解析匹配管理地址。此时 LAN4 无载波、无租约，系统时间尚未同步。外网接入后另核对路由、DNS、校时和 IPv6 前缀分配。
+- 隔离状态下 LAN3 为 1 Gbps 全双工，Mac 直连 5 次 ICMP 均收到响应，本地 DNS 对设备名的解析匹配管理地址。此时 LAN4 无载波、无租约，系统时间尚未同步。接入结果见上方记录。
 
 ## 2027-01-02 performance 首次实机启动
 
